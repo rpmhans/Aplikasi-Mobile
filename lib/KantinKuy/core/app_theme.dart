@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 class AppColors {
   static const primary = Color(0xFFF9506E); // koral-pink (tombol, app bar)
   static const primaryLight = Color(0xFFFF7A7A);
