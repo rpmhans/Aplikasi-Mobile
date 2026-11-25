@@ -8,22 +8,38 @@ import 'KantinKuy/core/cart_state.dart';
 import 'KantinKuy/core/order_state.dart';
 import 'KantinKuy/core/tenant_state.dart';
 import 'KantinKuy/core/courier_state.dart';
-// import 'KantinKuy/core/supabase_config.dart';
+import 'KantinKuy/core/supabase_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // await SupabaseConfig.init(); // aktifkan lagi setelah .env terisi
+  await SupabaseConfig.init();
+
+  final session = SessionState();
+  await session.pulihkanSesi();
 
   final lokasi = LokasiState();
   await lokasi.muat();
 
+  // Pesanan dimuat saat login dan dihentikan saat logout
+  final orders = OrderState();
+  void sinkron() {
+    if (session.isLoggedIn) {
+      orders.mulai();
+    } else {
+      orders.berhenti();
+    }
+  }
+
+  session.addListener(sinkron);
+  sinkron();
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => SessionState()),
+        ChangeNotifierProvider.value(value: session),
         ChangeNotifierProvider.value(value: lokasi),
         ChangeNotifierProvider(create: (_) => CartState()),
-        ChangeNotifierProvider(create: (_) => OrderState()),
+        ChangeNotifierProvider.value(value: orders),
         ChangeNotifierProvider(create: (_) => TenantState()),
         ChangeNotifierProvider(create: (_) => CourierState()),
       ],

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../buyer/profil_screen.dart';
 import 'tenant_orders_screen.dart';
 import 'tenant_menu_screen.dart';
 import 'tenant_laporan_screen.dart';
-import 'tenant_profil_screen.dart';
 
 class TenantHomeScreen extends StatefulWidget {
   const TenantHomeScreen({super.key});
@@ -23,7 +23,7 @@ class _TenantHomeScreenState extends State<TenantHomeScreen> {
           TenantOrdersScreen(),
           TenantMenuScreen(),
           TenantLaporanScreen(),
-          TenantProfilScreen(),
+          ProfilScreen(peran: 'tenant'),
         ],
       ),
       bottomNavigationBar: NavigationBar(

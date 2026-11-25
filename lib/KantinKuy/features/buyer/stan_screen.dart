@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/cart_state.dart';
 import '../../core/format.dart';
 import '../../models/canteen.dart';
@@ -40,6 +41,9 @@ class _StanScreenState extends State<StanScreen> {
       final ganti = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24)),
           title: const Text('Ganti stan?'),
           content: const Text(
               'Keranjangmu berisi menu dari stan lain. Satu pesanan hanya untuk satu stan. Kosongkan keranjang dan mulai dari stan ini?'),
@@ -50,7 +54,8 @@ class _StanScreenState extends State<StanScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Ganti'),
+              child: const Text('Ganti',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -66,7 +71,15 @@ class _StanScreenState extends State<StanScreen> {
     final cart = context.watch<CartState>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Halaman Stan')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Halaman stan',
+            style:
+            TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
       body: FutureBuilder<(Canteen, List<Menu>)>(
         future: _data,
         builder: (context, snap) {
@@ -94,55 +107,102 @@ class _StanScreenState extends State<StanScreen> {
               : semuaMenu.where((m) => m.kategori == _kategori).toList();
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             children: [
-              // Foto stan (sementara kotak abu-abu)
+              // Kartu identitas stan
               Container(
-                height: 120,
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFE9EC),
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: AppColors.gradient,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                alignment: Alignment.center,
-                child: const Text('Foto stan'),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(kantin.nama,
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text(
-                    kantin.buka ? 'Buka' : 'Tutup',
-                    style: TextStyle(
-                      color: kantin.buka ? Colors.green : Colors.red,
-                      fontWeight: FontWeight.bold,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(
+                        color: Color(0x40FFFFFF),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.storefront,
+                          color: Colors.white, size: 28),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(kantin.nama,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 2),
+                          Text('Fakultas ${kantin.fakultas} · Ambil / Antar',
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        kantin.buka ? 'Buka' : 'Tutup',
+                        style: TextStyle(
+                          color:
+                          kantin.buka ? AppColors.accent : AppColors.danger,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              Text('Fakultas ${kantin.fakultas} · Ambil / Antar',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
               if (!kantin.buka) ...[
-                const SizedBox(height: 8),
-                const Text('Stan sedang tutup, belum bisa memesan.',
-                    style: TextStyle(color: Colors.red)),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1FC62828),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.error_outline,
+                          color: AppColors.danger, size: 20),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text('Stan sedang tutup, belum bisa memesan.',
+                            style: TextStyle(color: AppColors.danger)),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
-              // Filter kategori
-              Wrap(
-                spacing: 8,
-                children: ['Semua', 'Makanan', 'Minuman']
-                    .map((k) => ChoiceChip(
-                  label: Text(k),
-                  selected: _kategori == k,
-                  onSelected: (_) => setState(() => _kategori = k),
-                ))
-                    .toList(),
+              // Filter kategori (pil)
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: ['Semua', 'Makanan', 'Minuman']
+                      .map((k) => _FilterPil(
+                    label: k,
+                    aktif: _kategori == k,
+                    onTap: () => setState(() => _kategori = k),
+                  ))
+                      .toList(),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
               if (menu.isEmpty)
                 const Padding(
@@ -165,18 +225,79 @@ class _StanScreenState extends State<StanScreen> {
       // Bilah ringkasan keranjang
       bottomNavigationBar: cart.kosong
           ? null
-          : SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: ElevatedButton(
-            onPressed: () => context.push('/keranjang'),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('${cart.totalItem} item · ${rupiah(cart.subtotal)}'),
-                const Text('Lihat keranjang ›'),
-              ],
+          : Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () => context.push('/keranjang'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                        '${cart.totalItem} item · ${rupiah(cart.subtotal)}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold)),
+                    const Text('Lihat keranjang ›',
+                        style:
+                        TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterPil extends StatelessWidget {
+  final String label;
+  final bool aktif;
+  final VoidCallback onTap;
+  const _FilterPil({
+    required this.label,
+    required this.aktif,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(right: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: aktif ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: aktif ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: aktif ? Colors.white : AppColors.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
           ),
         ),
       ),
@@ -203,39 +324,71 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget aksi;
     if (!menu.tersedia) {
-      aksi = const Text('Habis', style: TextStyle(color: Colors.grey));
+      aksi = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Text('Habis',
+            style: TextStyle(
+                color: AppColors.muted,
+                fontWeight: FontWeight.bold,
+                fontSize: 12)),
+      );
     } else if (qty == 0) {
-      aksi = OutlinedButton(
-        onPressed: bisaPesan ? onTambah : null,
-        child: const Text('Tambah'),
+      aksi = SizedBox(
+        height: 36,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            side: BorderSide(
+                color: bisaPesan ? AppColors.primary : AppColors.border),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: bisaPesan ? onTambah : null,
+          child: const Text('Tambah',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
       );
     } else {
       aksi = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-              onPressed: onKurang, icon: const Icon(Icons.remove_circle_outline)),
+              onPressed: onKurang,
+              color: AppColors.primary,
+              icon: const Icon(Icons.remove_circle_outline)),
           Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
           IconButton(
               onPressed: bisaPesan ? onTambah : null,
+              color: AppColors.primary,
               icon: const Icon(Icons.add_circle)),
         ],
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         children: [
+          // Tempat foto menu (nanti diisi foto dari database)
           Container(
-            width: 52,
-            height: 52,
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFE9EC),
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.placeholder,
+              borderRadius: BorderRadius.circular(14),
             ),
-            alignment: Alignment.center,
-            child: const Text('IMG', style: TextStyle(fontSize: 10)),
+            child: const Icon(Icons.restaurant, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -243,9 +396,15 @@ class _MenuRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(menu.nama,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
                 Text(rupiah(menu.harga),
-                    style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13)),
               ],
             ),
           ),

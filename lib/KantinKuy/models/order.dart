@@ -12,38 +12,50 @@ class OrderItem {
 }
 
 class Order {
-  final String id; // juga dipakai sebagai nomor / kode ambil
+  final String uuid; // id asli di database (untuk RPC)
+  final String id; // kode pendek untuk ditampilkan dan rute
   final String idCanteen;
   final String namaKantin;
   final List<OrderItem> items;
   final String catatan;
   final int subtotal;
   final DateTime dibuat;
-
-  String deliveryType; // 'pickup' atau 'delivery'
-  String lokasi;
-  int ongkir;
-  // menunggu_konfirmasi, diproses, menunggu_kurir, diantar, siap_diambil,
-  // selesai, ditolak, dibatalkan, dibatalkan_otomatis
-  String status;
-  String alasan; // alasan penolakan dari tenant
-  bool kurirTelat; // true = sudah 10 menit tanpa kurir (P22)
+  final String deliveryType; // 'pickup' atau 'delivery' (nilai aplikasi)
+  final String lokasi;
+  final int ongkir;
+  final String status; // status untuk tampilan
+  final String statusDb; // status asli database
+  final String alasan;
+  final bool kurirTelat;
+  final String? idCourier;
 
   Order({
+    required this.uuid,
     required this.id,
     required this.idCanteen,
     required this.namaKantin,
     required this.items,
-    required this.deliveryType,
-    required this.lokasi,
     required this.catatan,
     required this.subtotal,
-    required this.ongkir,
     required this.dibuat,
-    this.status = 'menunggu_konfirmasi',
+    required this.deliveryType,
+    required this.lokasi,
+    required this.ongkir,
+    required this.status,
+    required this.statusDb,
     this.alasan = '',
     this.kurirTelat = false,
+    this.idCourier,
   });
+
+  // 'diambil' dan 'mengantar' sama-sama tampil sebagai "Diantar" bagi pembeli
+  static String statusApp(String db) => switch (db) {
+    'diambil' || 'mengantar' => 'diantar',
+    _ => db,
+  };
+
+  static String idPendek(String uuid) =>
+      uuid.replaceAll('-', '').substring(0, 6).toUpperCase();
 
   int get total => subtotal + ongkir;
   bool get antar => deliveryType == 'delivery';

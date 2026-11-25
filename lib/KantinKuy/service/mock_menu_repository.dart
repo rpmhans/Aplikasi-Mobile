@@ -1,43 +1,121 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/supabase_config.dart';
 import '../models/canteen.dart';
+import '../models/drop_point.dart';
 import '../models/menu.dart';
 
 class MockMenuRepository {
-  static const _kantin = [
-    Canteen(id: 'c1', nama: 'Stan Bu Siti', fakultas: 'FT'),
-    Canteen(id: 'c2', nama: 'Stan Pak Joko', fakultas: 'FT'),
-    Canteen(id: 'c3', nama: 'Kantin FE', fakultas: 'FEB', buka: false),
-  ];
+  SupabaseClient get _db => SupabaseConfig.client;
 
-  static const _menu = [
-    Menu(id: 'm1', idCanteen: 'c1', nama: 'Nasi Goreng', harga: 15000, kategori: 'Makanan'),
-    Menu(id: 'm2', idCanteen: 'c1', nama: 'Mie Ayam', harga: 12000, kategori: 'Makanan'),
-    Menu(id: 'm3', idCanteen: 'c1', nama: 'Es Teh', harga: 4000, kategori: 'Minuman', tersedia: false),
-    Menu(id: 'm4', idCanteen: 'c2', nama: 'Soto Ayam', harga: 13000, kategori: 'Makanan'),
-    Menu(id: 'm5', idCanteen: 'c2', nama: 'Jus Jeruk', harga: 8000, kategori: 'Minuman'),
-    Menu(id: 'm6', idCanteen: 'c3', nama: 'Nasi Ayam Geprek', harga: 14000, kategori: 'Makanan'),
-  ];
+  final Map<String, String> _namaKantin = {};
+
+  Future<Map<String, String>> _kodeFakultas() async {
+    final rows = await _db.from('faculties').select('id_faculty, kode');
+    return {
+      for (final r in rows) r['id_faculty'] as String: r['kode'] as String,
+    };
+  }
+
+  Canteen _keCanteen(Map<String, dynamic> r, Map<String, String> fak) {
+    final id = r['id_canteen'] as String;
+    final nama = r['nama'] as String;
+    _namaKantin[id] = nama;
+    return Canteen(
+      id: id,
+      nama: nama,
+      fakultas: fak[r['id_faculty']] ?? '-',
+      buka: (r['is_open'] as bool?) ?? false,
+    );
+  }
+
+  Menu _keMenu(Map<String, dynamic> r) {
+    final aktif = (r['is_active'] as bool?) ?? false;
+    final stok = (r['stok_status'] as String?) ?? '';
+    return Menu(
+      id: r['id_menu'] as String,
+      idCanteen: r['id_canteen'] as String,
+      nama: r['nama_menu'] as String,
+      harga: r['harga'] as int,
+      kategori: (r['kategori'] as String?) ?? 'Makanan',
+      tersedia: aktif && stok == 'ada',
+    );
+  }
+
+  static const _kolomMenu =
+      'id_menu, id_canteen, nama_menu, harga, kategori, stok_status, is_active';
 
   Future<List<Canteen>> ambilKantin() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _kantin;
+    final fak = await _kodeFakultas();
+    final rows = await _db
+        .from('canteens')
+        .select('id_canteen, nama, id_faculty, is_open')
+        .eq('status_verifikasi', 'terverifikasi')
+        .order('nama');
+    return rows.map((r) => _keCanteen(r, fak)).toList();
   }
 
   Future<Canteen> ambilKantinById(String id) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return _kantin.firstWhere((k) => k.id == id);
+    final fak = await _kodeFakultas();
+    final r = await _db
+        .from('canteens')
+        .select('id_canteen, nama, id_faculty, is_open')
+        .eq('id_canteen', id)
+        .single();
+    return _keCanteen(r, fak);
   }
 
   Future<List<Menu>> ambilMenu({String? idCanteen}) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (idCanteen == null) return _menu;
-    return _menu.where((m) => m.idCanteen == idCanteen).toList();
+    var q = _db.from('menus').select(_kolomMenu).eq('is_active', true);
+    if (idCanteen != null) q = q.eq('id_canteen', idCanteen);
+    final rows = await q.order('nama_menu');
+    return rows.map(_keMenu).toList();
   }
 
   Future<List<Menu>> ambilTop5() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _menu.where((m) => m.tersedia).take(5).toList();
+    final rank = await _db
+        .from('weekly_rankings')
+        .select('id_menu, peringkat, periode_mulai')
+        .order('periode_mulai', ascending: false)
+        .order('peringkat', ascending: true)
+        .limit(30);
+    if (rank.isEmpty) return [];
+
+    final terbaru = rank.first['periode_mulai'];
+    final ids = rank
+        .where((r) => r['periode_mulai'] == terbaru)
+        .take(5)
+        .map((r) => r['id_menu'] as String)
+        .toList();
+
+    final rows =
+    await _db.from('menus').select(_kolomMenu).inFilter('id_menu', ids);
+    final peta = {for (final r in rows) r['id_menu'] as String: r};
+
+    await ambilKantin(); // isi cache nama kantin
+
+    return [
+      for (final id in ids)
+        if (peta[id] != null) _keMenu(peta[id]!),
+    ];
   }
 
-  String namaKantin(String idCanteen) =>
-      _kantin.firstWhere((k) => k.id == idCanteen).nama;
+  Future<List<TitikAntar>> ambilTitikAntar() async {
+    final fak = await _kodeFakultas();
+    final rows = await _db
+        .from('drop_points')
+        .select('id_drop_point, id_faculty, gedung, lantai, nama_titik')
+        .eq('is_active', true)
+        .order('gedung');
+    return rows
+        .map((r) => TitikAntar(
+      id: r['id_drop_point'] as String,
+      fakultas: fak[r['id_faculty']] ?? '-',
+      gedung: r['gedung'] as String,
+      lantai: (r['lantai'] as String?) ?? '',
+      namaTitik: r['nama_titik'] as String,
+    ))
+        .toList();
+  }
+
+  String namaKantin(String idCanteen) => _namaKantin[idCanteen] ?? 'Stan';
 }

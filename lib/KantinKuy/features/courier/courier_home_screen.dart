@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/courier_state.dart';
+import '../buyer/profil_screen.dart';
 import 'courier_board_screen.dart';
 import 'courier_aktif_screen.dart';
 import 'courier_dompet_screen.dart';
-import 'courier_profil_screen.dart';
 
 class CourierHomeScreen extends StatelessWidget {
   const CourierHomeScreen({super.key});
@@ -19,7 +19,7 @@ class CourierHomeScreen extends StatelessWidget {
           CourierBoardScreen(),
           CourierAktifScreen(),
           CourierDompetScreen(),
-          CourierProfilScreen(),
+          ProfilScreen(peran: 'courier'),
         ],
       ),
       bottomNavigationBar: NavigationBar(

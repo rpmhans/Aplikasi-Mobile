@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/format.dart';
 import '../../core/tenant_state.dart';
 
@@ -13,14 +14,23 @@ class TenantMenuScreen extends StatelessWidget {
     final menu = tenant.menu;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Menu'),
-        actions: [
-          TextButton(
-            onPressed: () => context.push('/tenant/menu/baru'),
-            child: const Text('+ Tambah'),
-          ),
-        ],
+        title: const Text('Kelola menu dan stok',
+            style:
+            TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah menu',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        onPressed: () => context.push('/tenant/menu/baru'),
       ),
       body: menu.isEmpty
       // T11
@@ -28,85 +38,108 @@ class TenantMenuScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.restaurant_menu, size: 56),
-            const SizedBox(height: 12),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(
+                color: AppColors.placeholder,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.restaurant_menu,
+                  size: 44, color: AppColors.primary),
+            ),
+            const SizedBox(height: 16),
             const Text('Belum ada menu',
-                style: TextStyle(fontWeight: FontWeight.bold)),
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 4),
             const Text(
                 'Tambahkan menu supaya muncul di katalog pembeli.',
-                style: TextStyle(color: Colors.grey)),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => context.push('/tenant/menu/baru'),
-              child: const Text('+ Tambah menu'),
-            ),
+                style: TextStyle(color: AppColors.muted)),
           ],
         ),
       )
       // T10
           : ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: menu.length,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+        itemCount: menu.length + 1,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, i) {
-          final m = menu[i];
-          return InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => context.push('/tenant/menu/${m.id}'),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFFFB3C1)),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFE9EC),
-                      borderRadius: BorderRadius.circular(8),
+          if (i == 0) {
+            return const Text(
+              'Geser tombol di kanan untuk menandai menu ada atau habis. Ketuk kartu untuk mengubah menu.',
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            );
+          }
+          final m = menu[i - 1];
+          return Material(
+            color: AppColors.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: InkWell(
+              onTap: () => context.push('/tenant/menu/${m.id}'),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    // Tempat foto menu (nanti diisi foto dari database)
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.placeholder,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.restaurant,
+                          color: AppColors.primary),
                     ),
-                    alignment: Alignment.center,
-                    child: const Text('IMG',
-                        style: TextStyle(fontSize: 10)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(m.nama,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15)),
+                          const SizedBox(height: 4),
+                          Text(rupiah(m.harga),
+                              style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(m.nama,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold)),
-                        Text(rupiah(m.harga),
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
+                        Switch(
+                          value: m.tersedia,
+                          activeColor: Colors.white,
+                          activeTrackColor: AppColors.primary,
+                          onChanged: (_) => context
+                              .read<TenantState>()
+                              .toggleStok(m.id),
+                        ),
+                        Text(
+                          m.tersedia ? 'Ada' : 'Habis',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: m.tersedia
+                                ? AppColors.primary
+                                : AppColors.muted,
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  SizedBox(
-                    width: 80,
-                    height: 40,
-                    child: m.tersedia
-                        ? ElevatedButton(
-                      onPressed: () => context
-                          .read<TenantState>()
-                          .toggleStok(m.id),
-                      child: const Text('Ada'),
-                    )
-                        : OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                          minimumSize:
-                          const Size.fromHeight(40)),
-                      onPressed: () => context
-                          .read<TenantState>()
-                          .toggleStok(m.id),
-                      child: const Text('Habis'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

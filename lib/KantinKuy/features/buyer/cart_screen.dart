@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/cart_state.dart';
 import '../../core/format.dart';
 import '../../core/lokasi_state.dart';
@@ -9,8 +10,25 @@ import '../../models/canteen.dart';
 import '../../models/menu.dart';
 import '../../models/order.dart';
 import '../../service/mock_menu_repository.dart';
+import '../../models/drop_point.dart';
 
 const int ongkirFlat = 3000;
+
+// Kartu putih bersudut bulat dengan garis pink (dipakai di seluruh layar ini)
+BoxDecoration _kartu([double radius = 20]) => BoxDecoration(
+  color: AppColors.surface,
+  borderRadius: BorderRadius.circular(radius),
+  border: Border.all(color: AppColors.border),
+);
+
+PreferredSizeWidget _barAtas(String judul) => AppBar(
+  title: Text(judul,
+      style: const TextStyle(
+          color: Colors.white, fontWeight: FontWeight.bold)),
+  backgroundColor: AppColors.primary,
+  foregroundColor: Colors.white,
+  elevation: 0,
+);
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -39,19 +57,25 @@ class _CartScreenState extends State<CartScreen> {
     return (k, m);
   }
 
-  // P13: ganti lokasi (data contoh, nanti dari tabel drop_points)
-  void _gantiLokasi() {
-    const titik = [
-      ('FT', 'Gedung A1', 'Lantai 1'),
-      ('FT', 'Gedung A1', 'Lantai 2'),
-      ('FT', 'Gedung A2', 'Lantai 1'),
-      ('FEB', 'Gedung B1', 'Lantai 1'),
-      ('FIP', 'Gedung C1', 'Lantai 1'),
-      ('FMIPA', 'Gedung D1', 'Lantai 1'),
-    ];
+  // P13: ganti lokasi, titik antar dari tabel drop_points
+  Future<void> _gantiLokasi() async {
     final lokasi = context.read<LokasiState>();
+    final messenger = ScaffoldMessenger.of(context);
+    List<TitikAntar> titik;
+    try {
+      titik = await _repo.ambilTitikAntar();
+    } catch (e) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Gagal memuat titik antar')));
+      return;
+    }
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -62,18 +86,19 @@ class _CartScreenState extends State<CartScreen> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
             ...titik.map((t) {
-              final dipilih = lokasi.fakultas == t.$1 &&
-                  lokasi.gedung == t.$2 &&
-                  lokasi.lantai == t.$3;
+              final dipilih = lokasi.idDropPoint == t.id;
               return ListTile(
-                title: Text('${t.$2}, ${t.$3}'),
-                subtitle: Text('Fakultas ${t.$1}'),
-                trailing: dipilih ? const Icon(Icons.check) : null,
+                title: Text('${t.gedung}, ${t.lantaiTampil}'),
+                subtitle: Text('Fakultas ${t.fakultas}'),
+                trailing: dipilih
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
                 onTap: () async {
                   await lokasi.simpan(
-                    fakultas: t.$1,
-                    gedung: t.$2,
-                    lantai: t.$3,
+                    idDropPoint: t.id,
+                    fakultas: t.fakultas,
+                    gedung: t.gedung,
+                    lantai: t.lantaiTampil,
                     catatan: lokasi.catatan,
                   );
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
@@ -86,33 +111,34 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  void _pesan(Canteen kantin) {
+  Future<void> _pesan(Canteen kantin) async {
     final cart = context.read<CartState>();
     final lokasi = context.read<LokasiState>();
     final orders = context.read<OrderState>();
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
 
     setState(() => _mengirim = true);
 
     final antar = _metode == 'delivery';
-    final order = orders.buat(
+    final hasil = await orders.checkout(
       idCanteen: kantin.id,
-      namaKantin: kantin.nama,
       items: cart.items
-          .map((i) => OrderItem(
-          idMenu: i.menu.id,
-          nama: i.menu.nama,
-          qty: i.qty,
-          harga: i.menu.harga))
+          .map((i) => {'menu_id': i.menu.id, 'qty': i.qty})
           .toList(),
-      deliveryType: _metode,
-      lokasi: antar ? lokasi.ringkas : 'Ambil di ${kantin.nama}',
-      catatan: antar ? _catatanController.text.trim() : '',
-      subtotal: cart.subtotal,
-      ongkir: antar ? ongkirFlat : 0,
+      antar: antar,
+      idDropPoint: antar ? lokasi.idDropPoint : null,
+      catatan: antar ? _catatanController.text.trim() : null,
     );
 
-    router.go('/pesanan-terkirim/${order.id}');
+    if (!mounted) return;
+    setState(() => _mengirim = false);
+
+    if (hasil.$2 != null) {
+      messenger.showSnackBar(SnackBar(content: Text(hasil.$2!)));
+      return;
+    }
+    router.go('/pesanan-terkirim/${hasil.$1!.id}');
     cart.kosongkan();
   }
 
@@ -124,21 +150,39 @@ class _CartScreenState extends State<CartScreen> {
     // P09: keranjang kosong
     if (cart.kosong) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Keranjang')),
+        backgroundColor: AppColors.background,
+        appBar: _barAtas('Keranjang'),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.shopping_basket_outlined, size: 56),
-              const SizedBox(height: 12),
+              Container(
+                width: 96,
+                height: 96,
+                decoration: const BoxDecoration(
+                  color: AppColors.placeholder,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.shopping_basket_outlined,
+                    size: 44, color: AppColors.primary),
+              ),
+              const SizedBox(height: 16),
               const Text('Keranjangmu masih kosong',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 16),
               SizedBox(
                 width: 200,
+                height: 48,
                 child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: () => context.go('/buyer'),
-                  child: const Text('Cari menu'),
+                  child: const Text('Cari menu',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -156,7 +200,8 @@ class _CartScreenState extends State<CartScreen> {
     _cek ??= _muatCek(cart.idCanteen!);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Keranjang dan checkout')),
+      backgroundColor: AppColors.background,
+      appBar: _barAtas('Keranjang dan checkout'),
       body: FutureBuilder<(Canteen, List<Menu>)>(
         future: _cek,
         builder: (context, snap) {
@@ -185,8 +230,8 @@ class _CartScreenState extends State<CartScreen> {
 
           // P14: item yang stoknya habis di server
           final habis = cart.items
-              .where((i) => menuTerbaru
-              .any((m) => m.id == i.menu.id && !m.tersedia))
+              .where((i) =>
+              menuTerbaru.any((m) => m.id == i.menu.id && !m.tersedia))
               .map((i) => i.menu.nama)
               .toList();
           // P15: stan tutup
@@ -201,70 +246,82 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(20),
                   children: [
                     if (tutup)
-                      _Peringatan('${kantin.nama} sedang tutup. Pesanan belum bisa dikirim.'),
+                      _Peringatan(
+                          '${kantin.nama} sedang tutup. Pesanan belum bisa dikirim.'),
                     if (habis.isNotEmpty)
-                      _Peringatan('Stok habis: ${habis.join(', ')}. Hapus item itu untuk melanjutkan.'),
+                      _Peringatan(
+                          'Stok habis: ${habis.join(', ')}. Hapus item itu untuk melanjutkan.'),
 
-                    // Metode penerimaan
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'pickup', label: Text('Ambil sendiri')),
-                          ButtonSegment(value: 'delivery', label: Text('Diantar kurir')),
-                        ],
-                        selected: {_metode},
-                        onSelectionChanged: (s) =>
-                            setState(() => _metode = s.first),
-                      ),
+                    // Metode penerimaan (pil)
+                    _PilihMetode(
+                      nilai: _metode,
+                      onUbah: (v) => setState(() => _metode = v),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       antar
                           ? 'Ongkir flat ${rupiah(ongkirFlat)} · dihitung server'
                           : 'Ambil langsung di ${kantin.nama}. Tidak ada ongkir.',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.muted),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
 
                     // Lokasi antar (hanya untuk diantar)
                     if (antar) ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFFFB3C1)),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        padding: const EdgeInsets.all(16),
+                        decoration: _kartu(),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.placeholder,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.location_on,
+                                      color: AppColors.primary, size: 22),
+                                ),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Antar ke',
-                                          style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                      const Text('Lokasi drop point',
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.muted)),
                                       Text(
                                         lokasi.punyaLokasi
                                             ? '${lokasi.gedung}, ${lokasi.lantai}'
                                             : 'Belum ada lokasi antar',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold),
                                       ),
                                     ],
                                   ),
                                 ),
-                                OutlinedButton(
+                                TextButton(
                                   onPressed: _gantiLokasi,
-                                  child: Text(lokasi.punyaLokasi ? 'Ganti' : 'Pilih'),
+                                  child: Text(
+                                    lokasi.punyaLokasi ? 'Ubah' : 'Pilih',
+                                    style: const TextStyle(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             TextField(
                               controller: _catatanController,
                               decoration: const InputDecoration(
@@ -274,15 +331,27 @@ class _CartScreenState extends State<CartScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                     ],
 
                     // Daftar item
-                    Text(kantin.nama,
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    ...cart.items.map((i) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.storefront,
+                            size: 20, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(kantin.nama,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ...cart.items.map((i) => Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                      decoration: _kartu(16),
                       child: Row(
                         children: [
                           Expanded(
@@ -290,70 +359,93 @@ class _CartScreenState extends State<CartScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(i.menu.nama,
-                                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold)),
                                 Text(rupiah(i.menu.harga),
-                                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.muted)),
                               ],
                             ),
                           ),
                           IconButton(
                             onPressed: () => cart.kurang(i.menu),
+                            color: AppColors.primary,
                             icon: const Icon(Icons.remove_circle_outline),
                           ),
                           Text('${i.qty}',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold)),
                           IconButton(
                             onPressed: () => cart.tambah(i.menu),
+                            color: AppColors.primary,
                             icon: const Icon(Icons.add_circle),
                           ),
                         ],
                       ),
                     )),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFFFB3C1)),
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.placeholder,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
                           const Expanded(
-                            child: Text('Ada lagi yang mau dibeli?\nMasih bisa tambah menu lain, ya.',
+                            child: Text(
+                                'Ada lagi yang mau dibeli?\nMasih bisa tambah menu lain, ya.',
                                 style: TextStyle(fontSize: 12)),
                           ),
                           OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary),
+                              shape: const StadiumBorder(),
+                            ),
                             onPressed: () => context.pop(),
                             child: const Text('Tambah'),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
                     // Ringkasan pembayaran
-                    const Text('Ringkasan pembayaran',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    _BarisHarga('Subtotal', rupiah(cart.subtotal)),
-                    if (antar) _BarisHarga('Ongkir', rupiah(ongkir)),
-                    const Divider(),
-                    _BarisHarga('Total pembayaran', rupiah(total), tebal: true),
-                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: _kartu(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Ringkasan pembayaran',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
+                          const SizedBox(height: 10),
+                          _BarisHarga('Subtotal', rupiah(cart.subtotal)),
+                          if (antar) _BarisHarga('Ongkir', rupiah(ongkir)),
+                          const Divider(color: AppColors.border),
+                          _BarisHarga('Total pembayaran', rupiah(total),
+                              tebal: true),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     // Metode pembayaran
                     const Text('Metode pembayaran',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 10),
                     Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFFFB3C1)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: _kartu(),
                       child: const Column(
                         children: [
                           ListTile(
-                            leading: Icon(Icons.radio_button_checked),
+                            leading: Icon(Icons.radio_button_checked,
+                                color: AppColors.primary),
                             title: Text('Tunai (COD)'),
                           ),
                           ListTile(
@@ -368,23 +460,105 @@ class _CartScreenState extends State<CartScreen> {
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Text('Pilih lokasi antar dulu untuk memesan.',
-                            style: TextStyle(color: Colors.red, fontSize: 12)),
+                            style: TextStyle(
+                                color: AppColors.danger, fontSize: 12)),
                       ),
                   ],
                 ),
               ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: ElevatedButton(
-                    onPressed: bisaPesan ? () => _pesan(kantin) : null,
-                    child: Text('Pesan · ${rupiah(total)}'),
+
+              // Tombol pesan
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppColors.border,
+                          disabledForegroundColor: Colors.white,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: bisaPesan ? () => _pesan(kantin) : null,
+                        child: Text('Pesan · ${rupiah(total)}',
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Pilihan metode berbentuk pil: Diantar kurir atau Ambil sendiri.
+class _PilihMetode extends StatelessWidget {
+  final String nilai; // 'delivery' atau 'pickup'
+  final ValueChanged<String> onUbah;
+  const _PilihMetode({required this.nilai, required this.onUbah});
+
+  Widget _opsi(String v, IconData ikon, String label) {
+    final aktif = nilai == v;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onUbah(v),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: aktif ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(ikon,
+                  size: 18, color: aktif ? Colors.white : AppColors.muted),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: aktif ? Colors.white : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          _opsi('delivery', Icons.delivery_dining, 'Diantar kurir'),
+          _opsi('pickup', Icons.shopping_bag_outlined, 'Ambil sendiri'),
+        ],
       ),
     );
   }
@@ -398,12 +572,22 @@ class _BarisHarga extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gaya = TextStyle(fontWeight: tebal ? FontWeight.bold : FontWeight.normal);
+    final gaya = TextStyle(
+      fontWeight: tebal ? FontWeight.bold : FontWeight.normal,
+      fontSize: tebal ? 18 : 14,
+      color: tebal ? AppColors.primary : AppColors.text,
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: gaya), Text(nilai, style: gaya)],
+        children: [
+          Text(label,
+              style: tebal
+                  ? const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                  : gaya),
+          Text(nilai, style: gaya),
+        ],
       ),
     );
   }
@@ -419,10 +603,19 @@ class _Peringatan extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0x1FC62828),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Text(teks, style: TextStyle(color: Colors.red.shade800)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(teks, style: const TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
     );
   }
 }

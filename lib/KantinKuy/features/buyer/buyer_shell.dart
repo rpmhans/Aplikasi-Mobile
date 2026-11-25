@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/session_state.dart';
 import 'buyer_home_screen.dart';
 import 'pesanan_screen.dart';
+import 'profil_screen.dart';
 
 class BuyerShell extends StatefulWidget {
   final int tabAwal;
@@ -30,7 +31,7 @@ class _BuyerShellState extends State<BuyerShell> {
           BuyerHomeScreen(),
           PesananScreen(),
           _RiwayatSementara(),
-          _ProfilSementara(),
+          ProfilScreen()
         ],
       ),
       bottomNavigationBar: NavigationBar(

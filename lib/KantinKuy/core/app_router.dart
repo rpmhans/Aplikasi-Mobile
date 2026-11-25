@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'session_state.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
+import '../features/auth/welcome_screen.dart';
 import '../features/auth/waiting_verification_screen.dart';
 import '../features/buyer/buyer_home_screen.dart';
 import '../features/buyer/pilih_lokasi_screen.dart';
@@ -23,15 +24,16 @@ import '../features/courier/courier_edit_profil_screen.dart';
 
 GoRouter buatRouter(SessionState session) {
   return GoRouter(
-    initialLocation: '/login',
+    initialLocation: '/welcome',
     refreshListenable: session,
     redirect: (context, state) {
       final lokasi = state.matchedLocation;
-      final diHalamanAuth = lokasi == '/login' || lokasi == '/register';
+      final diHalamanAuth =
+          lokasi == '/welcome' || lokasi == '/login' || lokasi == '/register';
 
       // Belum login: hanya boleh di login/daftar
       if (!session.isLoggedIn) {
-        return diHalamanAuth ? null : '/login';
+        return diHalamanAuth ? null : '/welcome';
       }
 
       // Tenant/kurir yang belum diverifikasi: tahan di layar menunggu
@@ -49,6 +51,13 @@ GoRouter buatRouter(SessionState session) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/welcome',
+        builder: (context, _) => WelcomeScreen(
+          onMasuk: () => context.go('/login'),
+          onDaftar: () => context.go('/register'),
+        ),
+      ),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/waiting', builder: (_, __) => const WaitingVerificationScreen()),
