@@ -8,6 +8,7 @@ import 'KantinKuy/core/cart_state.dart';
 import 'KantinKuy/core/order_state.dart';
 import 'KantinKuy/core/tenant_state.dart';
 import 'KantinKuy/core/courier_state.dart';
+import 'KantinKuy/core/admin_state.dart';
 import 'KantinKuy/core/supabase_config.dart';
 
 Future<void> main() async {
@@ -42,6 +43,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: orders),
         ChangeNotifierProvider(create: (_) => TenantState()),
         ChangeNotifierProvider(create: (_) => CourierState()),
+        ChangeNotifierProvider(create: (_) => AdminState()),
       ],
       child: const KantinKuyApp(),
     ),

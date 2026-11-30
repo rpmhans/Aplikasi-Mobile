@@ -4,6 +4,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/auth/waiting_verification_screen.dart';
+import '../features/admin/admin_dashboard_screen.dart';
 import '../features/buyer/buyer_home_screen.dart';
 import '../features/buyer/pilih_lokasi_screen.dart';
 import '../features/tenant/tenant_home_screen.dart';
@@ -37,7 +38,10 @@ GoRouter buatRouter(SessionState session) {
       }
 
       // Tenant/kurir yang belum diverifikasi: tahan di layar menunggu
-      if (session.role != 'buyer' && !session.isVerified) {
+      // (admin tidak perlu diverifikasi)
+      if (session.role != 'buyer' &&
+          session.role != 'admin' &&
+          !session.isVerified) {
         return lokasi == '/waiting' ? null : '/waiting';
       }
 
@@ -45,9 +49,14 @@ GoRouter buatRouter(SessionState session) {
       final beranda = switch (session.role) {
         'tenant' => '/tenant',
         'courier' => '/courier',
+        'admin' => '/admin',
         _ => '/buyer',
       };
       if (diHalamanAuth || lokasi == '/waiting') return beranda;
+
+      // Halaman admin hanya untuk admin (penjaga tampilan saja,
+      // keamanan sebenarnya ada di database)
+      if (lokasi == '/admin' && session.role != 'admin') return beranda;
       return null;
     },
     routes: [
@@ -61,6 +70,7 @@ GoRouter buatRouter(SessionState session) {
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/waiting', builder: (_, __) => const WaitingVerificationScreen()),
+      GoRoute(path: '/admin', builder: (_, __) => const AdminDashboardScreen()),
       GoRoute(
         path: '/buyer',
         builder: (_, state) => BuyerShell(
@@ -85,26 +95,26 @@ GoRouter buatRouter(SessionState session) {
         path: '/pesanan-terkirim/:id',
         builder: (_, state) =>
             OrderSentScreen(idOrder: state.pathParameters['id']!),
-  ),
-        GoRoute(
-          path: '/tenant/pesanan/:id',
-          builder: (_, state) =>
-              TenantOrderDetailScreen(idOrder: state.pathParameters['id']!),
-        ),
-        GoRoute(
-          path: '/tenant/menu/baru',
-          builder: (_, __) => const TenantMenuFormScreen(),
-        ),
-        GoRoute(
-          path: '/tenant/menu/:id',
-          builder: (_, state) =>
-              TenantMenuFormScreen(idMenu: state.pathParameters['id']),
-        ),
-        GoRoute(path: '/tenant/jam', builder: (_, __) => const TenantJamScreen()),
-        GoRoute(
-          path: '/tenant/profil/edit',
-          builder: (_, __) => const TenantEditProfilScreen(),
-        ),
+      ),
+      GoRoute(
+        path: '/tenant/pesanan/:id',
+        builder: (_, state) =>
+            TenantOrderDetailScreen(idOrder: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/tenant/menu/baru',
+        builder: (_, __) => const TenantMenuFormScreen(),
+      ),
+      GoRoute(
+        path: '/tenant/menu/:id',
+        builder: (_, state) =>
+            TenantMenuFormScreen(idMenu: state.pathParameters['id']),
+      ),
+      GoRoute(path: '/tenant/jam', builder: (_, __) => const TenantJamScreen()),
+      GoRoute(
+        path: '/tenant/profil/edit',
+        builder: (_, __) => const TenantEditProfilScreen(),
+      ),
       GoRoute(
         path: '/courier/job/:id',
         builder: (_, state) =>
