@@ -6,6 +6,9 @@ class Menu {
   final String kategori;
   final bool tersedia;
 
+  /// Alamat foto menu (kolom menus.foto_url). Null = belum ada foto.
+  final String? fotoUrl;
+
   const Menu({
     required this.id,
     required this.idCanteen,
@@ -13,5 +16,6 @@ class Menu {
     required this.harga,
     required this.kategori,
     this.tersedia = true,
+    this.fotoUrl,
   });
 }

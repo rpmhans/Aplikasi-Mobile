@@ -21,6 +21,7 @@ import '../features/courier/courier_job_detail_screen.dart';
 import '../features/courier/courier_withdraw_screen.dart';
 import '../features/courier/courier_riwayat_screen.dart';
 import '../features/courier/courier_edit_profil_screen.dart';
+import '../features/chat/chat_screen.dart';
 
 GoRouter buatRouter(SessionState session) {
   return GoRouter(
@@ -122,6 +123,15 @@ GoRouter buatRouter(SessionState session) {
         path: '/courier/profil/edit',
         builder: (_, __) => const CourierEditProfilScreen(),
       ),
+      GoRoute(
+        path: '/chat/:idOrder/:room',
+        builder: (_, state) => ChatScreen(
+          idOrder: state.pathParameters['idOrder']!,
+          room: state.pathParameters['room']!,
+          judul: state.uri.queryParameters['nama'] ?? 'Chat',
+        ),
+      ),
     ],
+
   );
 }

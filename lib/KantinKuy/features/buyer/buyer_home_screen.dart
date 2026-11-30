@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/lokasi_state.dart';
+import '../../core/widgets/foto_menu.dart';
 import '../../core/widgets/header_melengkung.dart';
 import '../../models/canteen.dart';
 import '../../models/menu.dart';
@@ -321,16 +322,12 @@ class _Top5Card extends StatelessWidget {
           // Tempat gambar menu (nanti diisi foto dari database)
           Stack(
             children: [
-              Container(
-                height: 70,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: AppColors.placeholder,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(Icons.restaurant,
-                    color: AppColors.primary, size: 28),
+              FotoMenu(
+                url: menu.fotoUrl,
+                lebar: double.infinity,
+                tinggi: 70,
+                radius: 14,
+                ukuranIkon: 28,
               ),
               Positioned(
                 top: 6,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/format.dart';
 import '../../core/tenant_state.dart';
+import '../../core/widgets/foto_menu.dart';
 
 class TenantMenuScreen extends StatelessWidget {
   const TenantMenuScreen({super.key});
@@ -85,17 +86,9 @@ class TenantMenuScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    // Tempat foto menu (nanti diisi foto dari database)
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.placeholder,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.restaurant,
-                          color: AppColors.primary),
-                    ),
+                    // Foto menu (dari kolom foto_url)
+                    FotoMenu(
+                        url: m.fotoUrl, lebar: 56, tinggi: 56, radius: 14),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

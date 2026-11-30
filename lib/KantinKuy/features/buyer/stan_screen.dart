@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/cart_state.dart';
+import '../../core/widgets/foto_menu.dart';
 import '../../core/format.dart';
 import '../../models/canteen.dart';
 import '../../models/menu.dart';
@@ -380,16 +381,8 @@ class _MenuRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Tempat foto menu (nanti diisi foto dari database)
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: AppColors.placeholder,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.restaurant, color: AppColors.primary),
-          ),
+          // Foto menu (dari kolom foto_url)
+          FotoMenu(url: menu.fotoUrl, lebar: 60, tinggi: 60, radius: 14),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

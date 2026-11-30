@@ -7,6 +7,7 @@ import '../../core/order_state.dart';
 import '../../core/tenant_state.dart';
 import '../../core/widgets/header_melengkung.dart';
 import '../../models/order.dart';
+import '../../core/jam_buka.dart';
 
 class TenantOrdersScreen extends StatefulWidget {
   const TenantOrdersScreen({super.key});
@@ -100,6 +101,8 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantState>();
+    final bukaSekarang =
+        tenant.buka && dalamJam(tenant.jamBuka, tenant.jamTutup);
     final semua = context
         .watch<OrderState>()
         .orders
@@ -236,15 +239,15 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
                             children: [
                               Icon(Icons.circle,
                                   size: 9,
-                                  color: tenant.buka
+                                  color: bukaSekarang
                                       ? AppColors.accent
                                       : AppColors.danger),
                               const SizedBox(width: 5),
-                              Text(tenant.buka ? 'Buka' : 'Tutup',
+                              Text(bukaSekarang ? 'Buka' : 'Tutup',
                                   style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: tenant.buka
+                                      color: bukaSekarang
                                           ? AppColors.accent
                                           : AppColors.danger)),
                             ],

@@ -255,12 +255,18 @@ class _TenantJamScreenState extends State<TenantJamScreen> {
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: () {
-                context.read<TenantState>().simpanJam(
+              onPressed: () async {
+                final err = await context.read<TenantState>().simpanJam(
                   buka: _buka,
                   jamBuka: _jamBuka,
                   jamTutup: _jamTutup,
                 );
+                if (!context.mounted) return;
+                if (err != null) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(err)));
+                  return;
+                }
                 context.pop();
               },
               style: ElevatedButton.styleFrom(

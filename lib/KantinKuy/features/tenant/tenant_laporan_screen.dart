@@ -195,6 +195,7 @@ class _TenantLaporanScreenState extends State<TenantLaporanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<TenantState>(); // rebuild saat id stan selesai dimuat
     final semua = context
         .watch<OrderState>()
         .orders
