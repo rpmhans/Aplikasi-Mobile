@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/format.dart';
 import '../../core/order_state.dart';
+import '../../models/order.dart';
 
 
 class PesananScreen extends StatelessWidget {
@@ -103,7 +104,7 @@ class PesananScreen extends StatelessWidget {
     );
   }
 
-  Widget _kartuPesanan(BuildContext context, dynamic o) {
+  Widget _kartuPesanan(BuildContext context, Order o) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -196,6 +197,7 @@ class PesananScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 44),   // <-- tambahkan baris ini
                   elevation: 0,
                   shape: const StadiumBorder(),
                   padding:

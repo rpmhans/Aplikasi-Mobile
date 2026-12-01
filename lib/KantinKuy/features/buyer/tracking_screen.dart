@@ -397,9 +397,10 @@ class TrackingScreen extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.chat_bubble_outline,
                         color: AppColors.primary),
-                    onPressed: () => ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(
-                        content: Text('Chat belum tersedia'))),
+                    onPressed: () => context.push(Uri(
+                      path: '/chat/${o.id}/pembeli_kurir',
+                      queryParameters: {'nama': 'Kurir'},
+                    ).toString()),
                   ),
                 ],
               ),

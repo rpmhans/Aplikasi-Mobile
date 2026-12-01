@@ -38,18 +38,19 @@ class MockMenuRepository {
       harga: r['harga'] as int,
       kategori: (r['kategori'] as String?) ?? 'Makanan',
       tersedia: aktif && stok == 'ada',
+      fotoUrl: r['foto_url'] as String?,
     );
   }
 
   static const _kolomMenu =
-      'id_menu, id_canteen, nama_menu, harga, kategori, stok_status, is_active';
+      'id_menu, id_canteen, nama_menu, harga, kategori, stok_status, is_active, foto_url';
 
   Future<List<Canteen>> ambilKantin() async {
     final fak = await _kodeFakultas();
     final rows = await _db
         .from('canteens')
         .select('id_canteen, nama, id_faculty, is_open')
-        .eq('status_verifikasi', 'terverifikasi')
+        .eq('status_verifikasi', 'verified')
         .order('nama');
     return rows.map((r) => _keCanteen(r, fak)).toList();
   }

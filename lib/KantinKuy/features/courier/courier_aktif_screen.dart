@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/courier_state.dart';
@@ -244,6 +245,25 @@ class CourierAktifScreen extends StatelessWidget {
     );
   }
 
+  Widget _tombolChat(BuildContext context, IconData ikon, String label,
+      String idOrder, String room, String nama) {
+    return OutlinedButton.icon(
+      onPressed: () => context.push(Uri(
+        path: '/chat/$idOrder/$room',
+        queryParameters: {'nama': nama},
+      ).toString()),
+      icon: Icon(ikon, size: 18),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.primary),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+      ),
+    );
+  }
+
   // ---------- Layar ----------
 
   @override
@@ -420,6 +440,24 @@ class CourierAktifScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _tombolChat(context, Icons.person_outline,
+                          'Chat pembeli', '${o.id}', 'pembeli_kurir', 'Pembeli'),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _tombolChat(
+                          context,
+                          Icons.storefront_outlined,
+                          'Chat stan',
+                          '${o.id}',
+                          'tenant_kurir',
+                          o.namaKantin),
+                    ),
+                  ],
                 ),
               ],
             ),
