@@ -63,7 +63,12 @@ class SessionState extends ChangeNotifier {
           .select('role, is_verified')
           .eq('id_user', uid)
           .single();
-      role = data['role'] as String;
+      final roleDb = data['role'] as String;
+      role = switch (roleDb) {
+        'pembeli' => 'buyer',
+        'kurir' => 'courier',
+        _ => roleDb, // tenant, admin
+      };
       isVerified = data['is_verified'] as bool;
       notifyListeners(); // router otomatis memindahkan layar
       return null;

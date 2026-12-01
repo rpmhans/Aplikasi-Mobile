@@ -28,7 +28,7 @@ class AkunVerifikasi {
     nama: (j['nama'] ?? '') as String,
     email: (j['email'] ?? '') as String,
     noHp: (j['no_hp'] ?? '') as String,
-    role: j['role'] as String,
+    role: (j['role'] as String) == 'kurir' ? 'courier' : j['role'] as String,
     status: (j['verif_status'] ?? 'pending') as String,
     alasan: (j['verif_alasan'] ?? '') as String,
     dibuat: DateTime.parse(j['dibuat'] as String).toLocal(),
