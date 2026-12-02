@@ -32,15 +32,20 @@ class CourierJobDetailScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
 
-    final hasil = c.ambilJob(orders, o.id);
+    final hasil = await c.ambilJob(orders, o.id);
+    if (!context.mounted) return;
+
     if (hasil == 'ok') {
       c.pilihTab(1); // pindah ke tab Aktif
       router.pop();
     } else if (hasil == 'aktif') {
       messenger.showSnackBar(const SnackBar(
           content: Text('Selesaikan job aktif dulu sebelum mengambil lagi')));
+    } else if (hasil == 'error') {
+      messenger.showSnackBar(
+          SnackBar(content: Text(c.galat ?? 'Terjadi kesalahan')));
     } else {
-      // K04
+      // K04: kalah, diambil kurir lain
       await showDialog<void>(
         context: context,
         barrierDismissible: false,

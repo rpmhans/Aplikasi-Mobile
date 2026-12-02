@@ -6,7 +6,6 @@ import '../../core/courier_state.dart';
 import '../../core/format.dart';
 import '../../core/order_state.dart';
 
-
 class CourierAktifScreen extends StatelessWidget {
   const CourierAktifScreen({super.key});
 
@@ -445,7 +444,7 @@ class CourierAktifScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _tombolChat(context, Icons.person_outline,
-                          'Chat pembeli', '${o.id}', 'pembeli_kurir', 'Pembeli'),
+                          'Chat pembeli', o.id, 'pembeli_kurir', 'Pembeli'),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -453,7 +452,7 @@ class CourierAktifScreen extends StatelessWidget {
                           context,
                           Icons.storefront_outlined,
                           'Chat stan',
-                          '${o.id}',
+                          o.id,
                           'tenant_kurir',
                           o.namaKantin),
                     ),
@@ -467,9 +466,16 @@ class CourierAktifScreen extends StatelessWidget {
       bottomNavigationBar: _panelBawah(
         _tombolPil(
           menuju ? 'Sudah ambil pesanan' : 'Tandai sampai',
-          menuju
-              ? c.sudahAmbilPesanan
-              : () => c.selesaikan(context.read<OrderState>()),
+              () async {
+            final ord = context.read<OrderState>();
+            final err = menuju
+                ? await c.sudahAmbilPesanan(ord)
+                : await c.selesaikan(ord);
+            if (err != null && context.mounted) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(err)));
+            }
+          },
         ),
       ),
     );

@@ -17,6 +17,7 @@ class _CourierWithdrawScreenState extends State<CourierWithdrawScreen> {
   final _jumlah = TextEditingController();
   final _nomor = TextEditingController();
   late String _tujuan;
+  bool _proses = false;
 
   @override
   void initState() {
@@ -31,17 +32,25 @@ class _CourierWithdrawScreenState extends State<CourierWithdrawScreen> {
     super.dispose();
   }
 
-  void _ajukan() {
+  Future<void> _ajukan() async {
+    if (_proses) return;
     final c = context.read<CourierState>();
-    final err = c.cairkan(int.tryParse(_jumlah.text.trim()) ?? 0, _nomor.text);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+
+    setState(() => _proses = true);
+    final err =
+    await c.cairkan(int.tryParse(_jumlah.text.trim()) ?? 0, _nomor.text);
+    if (!mounted) return;
+    setState(() => _proses = false);
+
     if (err != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(err)));
+      messenger.showSnackBar(SnackBar(content: Text(err)));
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
         const SnackBar(content: Text('Pencairan diajukan')));
-    context.pop();
+    router.pop();
   }
 
   // ---------- Komponen kecil ----------
@@ -87,16 +96,13 @@ class _CourierWithdrawScreenState extends State<CourierWithdrawScreen> {
                   onPressed: () => context.pop(),
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
                 ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(left: bisaKembali ? 0 : 0),
-                  child: const Text(
-                    'Cairkan saldo',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+              const Expanded(
+                child: Text(
+                  'Cairkan saldo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -178,7 +184,7 @@ class _CourierWithdrawScreenState extends State<CourierWithdrawScreen> {
                       ),
                       const SizedBox(height: 14),
                       DropdownButtonFormField<String>(
-                        value: _tujuan,
+                        initialValue: _tujuan,
                         isExpanded: true,
                         decoration: _dekor(
                             'Tujuan', Icons.account_balance_wallet_outlined),
@@ -233,16 +239,23 @@ class _CourierWithdrawScreenState extends State<CourierWithdrawScreen> {
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: _ajukan,
+              onPressed: _proses ? null : _ajukan,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: const StadiumBorder(),
               ),
-              child: const Text('Ajukan pencairan',
-                  style:
-                  TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              child: _proses
+                  ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.5, color: Colors.white),
+              )
+                  : const Text('Ajukan pencairan',
+                  style: TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.bold)),
             ),
           ),
         ),

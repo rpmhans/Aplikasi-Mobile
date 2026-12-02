@@ -21,13 +21,21 @@ Future<void> main() async {
   final lokasi = LokasiState();
   await lokasi.muat();
 
-  // Pesanan dimuat saat login dan dihentikan saat logout
+  // Pesanan dimuat saat login dan dihentikan saat logout.
+  // CourierState ikut hidup hanya untuk akun kurir.
   final orders = OrderState();
+  final courier = CourierState();
   void sinkron() {
     if (session.isLoggedIn) {
       orders.mulai();
+      if (session.role == 'courier') {
+        courier.mulai(orders);
+      } else {
+        courier.berhenti();
+      }
     } else {
       orders.berhenti();
+      courier.berhenti();
     }
   }
 
@@ -42,7 +50,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => CartState()),
         ChangeNotifierProvider.value(value: orders),
         ChangeNotifierProvider(create: (_) => TenantState()),
-        ChangeNotifierProvider(create: (_) => CourierState()),
+        ChangeNotifierProvider.value(value: courier),
         ChangeNotifierProvider(create: (_) => AdminState()),
       ],
       child: const KantinKuyApp(),
