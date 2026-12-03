@@ -14,6 +14,8 @@ import '../features/buyer/cart_screen.dart';
 import '../features/buyer/order_sent_screen.dart';
 import '../features/buyer/buyer_shell.dart';
 import '../features/buyer/tracking_screen.dart';
+import '../features/buyer/semua_kantin_screen.dart';
+import '../features/buyer/notifikasi_screen.dart';
 import '../features/tenant/tenant_order_detail_screen.dart';
 import '../features/tenant/tenant_menu_form_screen.dart';
 import '../features/tenant/tenant_jam_screen.dart';
@@ -84,6 +86,8 @@ GoRouter buatRouter(SessionState session) {
             TrackingScreen(idOrder: state.pathParameters['id']!),
       ),
       GoRoute(path: '/lokasi', builder: (_, __) => const PilihLokasiScreen()),
+      GoRoute(path: '/kantin', builder: (_, __) => const SemuaKantinScreen()),
+      GoRoute(path: '/notifikasi', builder: (_, __) => const NotifikasiScreen()),
       GoRoute(path: '/tenant', builder: (_, __) => const TenantHomeScreen()),
       GoRoute(path: '/courier', builder: (_, __) => const CourierHomeScreen()),
       GoRoute(
