@@ -8,6 +8,7 @@ import '../../core/order_state.dart';
 import '../../core/widgets/header_melengkung.dart';
 import '../../models/order.dart';
 import '../../service/mock_menu_repository.dart';
+import 'rating_sheet.dart';
 
 // Kartu putih bersudut bulat dengan garis pink
 BoxDecoration _kartu([double radius = 20]) => BoxDecoration(
@@ -516,10 +517,7 @@ class TrackingScreen extends StatelessWidget {
     final List<Widget> bawah = [];
     if (o.status == 'selesai') {
       bawah.addAll([
-        _tombolUtama(
-            'Beri rating',
-                () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('Beri rating (P31) segera dibuat')))),
+        TombolRating(key: ValueKey(o.uuid), order: o),
         const SizedBox(height: 8),
         _tombolTepi(
             'Ada masalah? Ajukan komplain',
