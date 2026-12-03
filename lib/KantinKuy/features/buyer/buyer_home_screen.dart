@@ -9,7 +9,6 @@ import '../../models/menu.dart';
 import '../../core/kantin_live.dart';
 import '../../service/mock_menu_repository.dart';
 import '../../core/app_theme.dart';
-import 'notifikasi_screen.dart';
 
 class BuyerHomeScreen extends StatefulWidget {
   const BuyerHomeScreen({super.key});
@@ -95,7 +94,11 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                     ),
                   ),
                   const Spacer(),
-                  const BelNotifikasi(),
+                  IconButton(
+                    icon: const Icon(Icons.notifications_none,
+                        color: Colors.white),
+                    onPressed: () {}, // nanti: layar notifikasi
+                  ),
                 ],
               ),
             ),
@@ -206,7 +209,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                         style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold)),
                     TextButton(
-                      onPressed: () => context.push('/kantin'),
+                      onPressed: () {}, // nanti: daftar semua kantin
                       child: const Text('Lihat semua ›'),
                     ),
                   ],
