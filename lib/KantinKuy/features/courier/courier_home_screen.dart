@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/courier_state.dart';
+import '../../core/widgets/nav_bawah.dart';
 import '../buyer/profil_screen.dart';
 import 'courier_board_screen.dart';
 import 'courier_aktif_screen.dart';
@@ -22,18 +23,14 @@ class CourierHomeScreen extends StatelessWidget {
           ProfilScreen(peran: 'courier'),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: c.tab,
-        onDestinationSelected: c.pilihTab,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.work_outline), label: 'Job'),
-          NavigationDestination(
-              icon: Icon(Icons.directions_run), label: 'Aktif'),
-          NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              label: 'Dompet'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Profil'),
+      bottomNavigationBar: NavBawah(
+        indeks: c.tab,
+        onPilih: c.pilihTab,
+        item: const [
+          ItemNav(Icons.work_outline, 'Job'),
+          ItemNav(Icons.directions_run, 'Aktif'),
+          ItemNav(Icons.account_balance_wallet_outlined, 'Dompet'),
+          ItemNav(Icons.person_outline, 'Profil'),
         ],
       ),
     );

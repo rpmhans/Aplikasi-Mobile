@@ -9,6 +9,7 @@ import '../../core/order_state.dart';
 import '../../models/canteen.dart';
 import '../../models/menu.dart';
 import '../../models/order.dart';
+import '../../core/kantin_live.dart';
 import '../../service/mock_menu_repository.dart';
 import '../../models/drop_point.dart';
 
@@ -119,6 +120,22 @@ class _CartScreenState extends State<CartScreen> {
     final messenger = ScaffoldMessenger.of(context);
 
     setState(() => _mengirim = true);
+
+    // Cek ulang tepat sebelum kirim: stan bisa saja baru tutup
+    try {
+      final segar = await _repo.ambilKantinById(kantin.id);
+      if (!segar.buka) {
+        if (!mounted) return;
+        setState(() => _mengirim = false);
+        context.read<KantinLive>().muat();
+        messenger.showSnackBar(SnackBar(
+            content: Text(
+                '${kantin.nama} baru saja tutup. Pesanan belum bisa dikirim.')));
+        return;
+      }
+    } catch (_) {
+      // Gagal mengecek: biarkan server yang memutuskan
+    }
 
     final antar = _metode == 'delivery';
     final hasil = await orders.checkout(
@@ -235,7 +252,7 @@ class _CartScreenState extends State<CartScreen> {
               .map((i) => i.menu.nama)
               .toList();
           // P15: stan tutup
-          final tutup = !kantin.buka;
+          final tutup = !context.watch<KantinLive>().bukaDari(kantin);
 
           final bisaPesan = !tutup &&
               habis.isEmpty &&
@@ -603,7 +620,7 @@ class _Peringatan extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0x1FC62828),
+        color: AppColors.dangerBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(

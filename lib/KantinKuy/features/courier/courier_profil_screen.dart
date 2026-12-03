@@ -43,7 +43,7 @@ class CourierProfilScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000),
+            color: AppColors.shadowSoft,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),

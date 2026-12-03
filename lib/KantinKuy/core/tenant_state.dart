@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/menu.dart';
+import 'jam_buka.dart';
 import 'supabase_config.dart';
 
 /// State tenant yang tersambung ke Supabase.
@@ -30,6 +32,13 @@ class TenantState extends ChangeNotifier {
   String jamBuka = '07.00';
   String jamTutup = '16.00';
 
+  /// Jadwal per hari (Senin = indeks 0). Kalau kolom `jadwal_mingguan` belum
+  /// ada di database, isinya sama untuk ketujuh hari (dari jamBuka/jamTutup).
+  List<JadwalHari> jadwal = JadwalHari.samaSetiapHari('07.00', '16.00');
+
+  /// Buka sungguhan saat ini: sakelar buka menyala DAN masuk jadwal hari ini.
+  bool get bukaSekarang => buka && dalamJadwal(jadwal);
+
   bool memuat = true;
   bool adaStan = false;
   String galat = '';
@@ -38,6 +47,16 @@ class TenantState extends ChangeNotifier {
   List<Menu> get menu => List.unmodifiable(_menu);
 
   SupabaseClient get _db => SupabaseConfig.client;
+
+  // Denyut tiap 30 detik: status Buka/Tutup dihitung dari jam sekarang,
+  // jadi layar perlu digambar ulang saat jam buka atau jam tutup tiba.
+  Timer? _denyut;
+
+  @override
+  void dispose() {
+    _denyut?.cancel();
+    super.dispose();
+  }
 
   // ---------- Pemuatan ----------
 
@@ -49,6 +68,7 @@ class TenantState extends ChangeNotifier {
     deskripsi = '';
     lokasi = '';
     buka = false;
+    jadwal = JadwalHari.samaSetiapHari(jamBuka, jamTutup);
     _menu.clear();
     memuat = true;
     notifyListeners();
@@ -71,6 +91,8 @@ class TenantState extends ChangeNotifier {
           jamBuka = _dariWaktu(r['jam_buka'], jamBuka);
           jamTutup = _dariWaktu(r['jam_tutup'], jamTutup);
           adaStan = true;
+          jadwal = JadwalHari.samaSetiapHari(jamBuka, jamTutup);
+          await _muatJadwal();
           await _muatLokasi(r['id_faculty']);
           await _muatMenu();
         }
@@ -81,7 +103,30 @@ class TenantState extends ChangeNotifier {
     }
 
     memuat = false;
+    _denyut?.cancel();
+    if (adaStan) {
+      _denyut = Timer.periodic(
+          const Duration(seconds: 30), (_) => notifyListeners());
+    }
     notifyListeners();
+  }
+
+  // Jadwal per hari ada di kolom jsonb `jadwal_mingguan`. Dibaca terpisah dan
+  // boleh gagal (kolom belum dibuat), supaya stan tetap bisa dimuat.
+  Future<void> _muatJadwal() async {
+    try {
+      final rows = await _db
+          .from('canteens')
+          .select('jadwal_mingguan')
+          .eq('id_canteen', idCanteen)
+          .limit(1);
+      if (rows.isNotEmpty) {
+        final j = JadwalHari.dariJson(rows.first['jadwal_mingguan']);
+        if (j != null) jadwal = j;
+      }
+    } catch (e) {
+      debugPrint('TENANT: jadwal per hari belum tersedia: $e');
+    }
   }
 
   // Lokasi = nama fakultas stan. Hanya dibaca, tidak bisa diubah dari sini.
@@ -339,24 +384,36 @@ class TenantState extends ChangeNotifier {
     return err;
   }
 
+  /// Menyimpan sakelar buka dan jadwal per hari.
+  /// jam_buka/jam_tutup diisi dari hari buka pertama supaya layar lain yang
+  /// masih membaca kolom lama tetap benar.
   Future<String?> simpanJam({
     required bool buka,
-    required String jamBuka,
-    required String jamTutup,
+    required List<JadwalHari> jadwal,
   }) async {
     if (!adaStan) return 'Stan belum terdaftar';
+    final acuan = jadwal.firstWhere((h) => h.buka, orElse: () => jadwal.first);
     final err = await _update('canteens', 'id_canteen', idCanteen, {
       'is_open': buka,
-      'jam_buka': _keWaktu(jamBuka),
-      'jam_tutup': _keWaktu(jamTutup),
+      'jam_buka': _keWaktu(acuan.jamBuka),
+      'jam_tutup': _keWaktu(acuan.jamTutup),
     });
-    if (err == null) {
-      this.buka = buka;
-      this.jamBuka = jamBuka;
-      this.jamTutup = jamTutup;
-      notifyListeners();
+    if (err != null) return err;
+
+    this.buka = buka;
+    jamBuka = acuan.jamBuka;
+    jamTutup = acuan.jamTutup;
+    this.jadwal = List.of(jadwal);
+    notifyListeners();
+
+    final errJadwal = await _update('canteens', 'id_canteen', idCanteen, {
+      'jadwal_mingguan': [for (final h in jadwal) h.toJson()],
+    });
+    if (errJadwal != null) {
+      return 'Jam dasar tersimpan, tetapi jadwal per hari belum bisa '
+          'disimpan. Pastikan kolom jadwal_mingguan sudah dibuat di database.';
     }
-    return err;
+    return null;
   }
 
   /// Nama dan deskripsi disimpan ke database. Lokasi tidak punya kolom

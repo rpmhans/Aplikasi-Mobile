@@ -190,7 +190,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x14000000),
+              color: AppColors.shadowSoft,
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -261,7 +261,7 @@ class _ChatScreenState extends State<ChatScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x1A000000),
+            color: AppColors.shadowSoft2,
             blurRadius: 16,
             offset: Offset(0, -4),
           ),

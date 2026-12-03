@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/session_state.dart';
 import '../../core/tenant_state.dart';
+import '../../core/widgets/nav_bawah.dart';
+import '../../core/widgets/tombol_gradien.dart';
 import '../buyer/profil_screen.dart';
 import 'tenant_orders_screen.dart';
 import 'tenant_menu_screen.dart';
@@ -69,18 +71,12 @@ class _TenantHomeScreenState extends State<TenantHomeScreen> {
                 style: const TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () => context.read<TenantState>().muat(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: const StadiumBorder(),
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+              SizedBox(
+                width: 200,
+                child: TombolGradien(
+                  label: 'Muat ulang',
+                  onPressed: () => context.read<TenantState>().muat(),
                 ),
-                child: const Text('Muat ulang',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               TextButton(
                 onPressed: () => context.read<SessionState>().keluar(),
@@ -123,17 +119,14 @@ class _TenantHomeScreenState extends State<TenantHomeScreen> {
           ProfilScreen(peran: 'tenant'),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined), label: 'Pesanan'),
-          NavigationDestination(
-              icon: Icon(Icons.restaurant_menu), label: 'Menu'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Laporan'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Profil'),
+      bottomNavigationBar: NavBawah(
+        indeks: _tab,
+        onPilih: (i) => setState(() => _tab = i),
+        item: const [
+          ItemNav(Icons.receipt_long_outlined, 'Pesanan'),
+          ItemNav(Icons.restaurant_menu, 'Menu'),
+          ItemNav(Icons.bar_chart, 'Laporan'),
+          ItemNav(Icons.person_outline, 'Profil'),
         ],
       ),
     );

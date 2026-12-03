@@ -6,8 +6,8 @@ import '../../core/format.dart';
 import '../../core/order_state.dart';
 import '../../core/tenant_state.dart';
 import '../../core/widgets/header_melengkung.dart';
+import '../../core/widgets/tombol_gradien.dart';
 import '../../models/order.dart';
-import '../../core/jam_buka.dart';
 
 class TenantOrdersScreen extends StatefulWidget {
   const TenantOrdersScreen({super.key});
@@ -54,20 +54,8 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
 
   Widget _tombolPil(String label, VoidCallback onPressed) {
     return SizedBox(
-      width: 100,
-      height: 40,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: EdgeInsets.zero,
-          shape: const StadiumBorder(),
-        ),
-        onPressed: onPressed,
-        child: Text(label,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-      ),
+      width: 104,
+      child: TombolGradien(label: label, onPressed: onPressed, tinggi: 44),
     );
   }
 
@@ -101,8 +89,7 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantState>();
-    final bukaSekarang =
-        tenant.buka && dalamJam(tenant.jamBuka, tenant.jamTutup);
+    final bukaSekarang = tenant.bukaSekarang;
     final semua = context
         .watch<OrderState>()
         .orders
@@ -243,7 +230,12 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
                                       ? AppColors.accent
                                       : AppColors.danger),
                               const SizedBox(width: 5),
-                              Text(bukaSekarang ? 'Buka' : 'Tutup',
+                              Text(
+                                  bukaSekarang
+                                      ? 'Buka'
+                                      : (tenant.buka
+                                      ? 'Di luar jadwal'
+                                      : 'Tutup'),
                                   style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
@@ -255,6 +247,42 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Sakelar cepat buka / tutup stan
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Semantics(
+                        label: 'Terima pesanan',
+                        toggled: tenant.buka,
+                        child: Switch(
+                          value: tenant.buka,
+                          thumbColor:
+                          const WidgetStatePropertyAll(Colors.white),
+                          trackColor: WidgetStateProperty.resolveWith((st) =>
+                          st.contains(WidgetState.selected)
+                              ? AppColors.success
+                              : Colors.white38),
+                          trackOutlineColor: const WidgetStatePropertyAll(
+                              Colors.transparent),
+                          onChanged: (v) async {
+                            final err = await context
+                                .read<TenantState>()
+                                .setBuka(v);
+                            if (!context.mounted || err == null) return;
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(err)));
+                          },
+                        ),
+                      ),
+                      const Text('Terima pesanan',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600)),
+                    ],
                   ),
                 ],
               ),
@@ -268,7 +296,7 @@ class _TenantOrdersScreenState extends State<TenantOrdersScreen> {
               children: [
                 _Metrik('$jumlahBaru', 'Pesanan baru', AppColors.primary),
                 const SizedBox(width: 12),
-                _Metrik('$jumlahProses', 'Diproses', const Color(0xFFEF7B2E)),
+                _Metrik('$jumlahProses', 'Diproses', AppColors.plum700),
                 const SizedBox(width: 12),
                 _Metrik('$jumlahSelesai', 'Selesai', AppColors.accent),
               ],
@@ -351,11 +379,11 @@ class _FilterPil extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: aktif ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: aktif ? AppColors.primary : AppColors.border,
-          ),
+          color: aktif ? null : AppColors.surface,
+          gradient: aktif ? AppColors.gradient : null,
+          borderRadius: BorderRadius.circular(999),
+          border: aktif ? null : Border.all(color: AppColors.border),
+          boxShadow: aktif ? AppShadows.cta : null,
         ),
         child: Text(
           label,

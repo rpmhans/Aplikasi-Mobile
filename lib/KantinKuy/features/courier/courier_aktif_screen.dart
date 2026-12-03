@@ -77,7 +77,7 @@ class CourierAktifScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000),
+            color: AppColors.shadowSoft,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),
@@ -156,7 +156,7 @@ class CourierAktifScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x1A000000),
+            color: AppColors.shadowSoft2,
             blurRadius: 16,
             offset: Offset(0, -4),
           ),

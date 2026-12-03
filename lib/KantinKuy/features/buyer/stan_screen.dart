@@ -6,6 +6,7 @@ import '../../core/widgets/foto_menu.dart';
 import '../../core/format.dart';
 import '../../models/canteen.dart';
 import '../../models/menu.dart';
+import '../../core/kantin_live.dart';
 import '../../service/mock_menu_repository.dart';
 import 'package:go_router/go_router.dart';
 
@@ -103,6 +104,7 @@ class _StanScreenState extends State<StanScreen> {
           }
 
           final (kantin, semuaMenu) = snap.data!;
+          final buka = context.watch<KantinLive>().bukaDari(kantin);
           final menu = _kategori == 'Semua'
               ? semuaMenu
               : semuaMenu.where((m) => m.kategori == _kategori).toList();
@@ -154,10 +156,10 @@ class _StanScreenState extends State<StanScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text(
-                        kantin.buka ? 'Buka' : 'Tutup',
+                        buka ? 'Buka' : 'Tutup',
                         style: TextStyle(
                           color:
-                          kantin.buka ? AppColors.accent : AppColors.danger,
+                          buka ? AppColors.accent : AppColors.danger,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -166,12 +168,12 @@ class _StanScreenState extends State<StanScreen> {
                   ],
                 ),
               ),
-              if (!kantin.buka) ...[
+              if (!buka) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0x1FC62828),
+                    color: AppColors.dangerBg,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Row(
@@ -214,7 +216,7 @@ class _StanScreenState extends State<StanScreen> {
               ...menu.map((m) => _MenuRow(
                 menu: m,
                 qty: cart.qtyOf(m.id),
-                bisaPesan: kantin.buka && m.tersedia,
+                bisaPesan: buka && m.tersedia,
                 onTambah: () => _tambah(m),
                 onKurang: () => cart.kurang(m),
               )),
@@ -287,11 +289,11 @@ class _FilterPil extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: aktif ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: aktif ? AppColors.primary : AppColors.border,
-          ),
+          color: aktif ? null : AppColors.surface,
+          gradient: aktif ? AppColors.gradient : null,
+          borderRadius: BorderRadius.circular(999),
+          border: aktif ? null : Border.all(color: AppColors.border),
+          boxShadow: aktif ? AppShadows.cta : null,
         ),
         child: Text(
           label,

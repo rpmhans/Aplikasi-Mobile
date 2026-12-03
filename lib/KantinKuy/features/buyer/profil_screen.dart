@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_theme.dart';
 import '../../core/session_state.dart';
 import '../../core/supabase_config.dart';
+import '../../core/tenant_state.dart';
 
 class ProfilScreen extends StatefulWidget {
   /// 'buyer' (default), 'tenant', atau 'courier'
@@ -79,11 +80,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     'courier' => 'Kurir',
     _ => 'Pembeli',
   };
-
-  String _jam(dynamic v) {
-    final t = (v as String?) ?? '';
-    return t.length >= 5 ? t.substring(0, 5) : t;
-  }
 
   String _rapikan(String? v) {
     if (v == null || v.isEmpty) return '-';
@@ -303,6 +299,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Khusus tenant: status stan ikut berubah langsung (bukan baca sekali)
+    final tenant =
+    widget.peran == 'tenant' ? context.watch<TenantState>() : null;
     final s = context.watch<SessionState>();
     final inisial = _nama.trim().isNotEmpty ? _nama.trim()[0].toUpperCase() : '?';
 
@@ -486,19 +485,64 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       ? 'Memuat...'
                       : ((_stan?['nama'] as String?) ?? '-')),
               const _Garis(),
-              _BarisInfo(
-                  ikon: Icons.schedule,
-                  label: 'Jam operasional',
-                  nilai: _stan == null
-                      ? '-'
-                      : '${_jam(_stan!['jam_buka'])} - ${_jam(_stan!['jam_tutup'])}'),
+              // Jam operasional: ketuk untuk mengubah jadwal
+              ListTile(
+                leading:
+                const Icon(Icons.schedule, color: AppColors.primary),
+                title: const Text('Jam operasional',
+                    style:
+                    TextStyle(fontSize: 12, color: AppColors.muted)),
+                subtitle: Text(
+                    tenant == null
+                        ? '-'
+                        : 'Hari ini ${tenant.jadwal[DateTime.now().weekday - 1].ringkas}',
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text)),
+                trailing: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Ubah',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary)),
+                    Icon(Icons.chevron_right, color: AppColors.muted),
+                  ],
+                ),
+                onTap: () => context.push('/tenant/jam'),
+              ),
               const _Garis(),
-              _BarisInfo(
-                  ikon: Icons.door_front_door_outlined,
-                  label: 'Status sekarang',
-                  nilai: _stan == null
-                      ? '-'
-                      : (_stan!['is_open'] == true ? 'Buka' : 'Tutup')),
+              // Sakelar cepat buka / tutup
+              SwitchListTile(
+                secondary: const Icon(Icons.door_front_door_outlined,
+                    color: AppColors.primary),
+                title: const Text('Terima pesanan',
+                    style:
+                    TextStyle(fontSize: 12, color: AppColors.muted)),
+                subtitle: Text(
+                    tenant == null
+                        ? '-'
+                        : tenant.bukaSekarang
+                        ? 'Buka sekarang'
+                        : (tenant.buka
+                        ? 'Tutup (di luar jadwal)'
+                        : 'Tutup (ditutup manual)'),
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text)),
+                value: tenant?.buka ?? false,
+                onChanged: tenant == null
+                    ? null
+                    : (v) async {
+                  final err =
+                  await context.read<TenantState>().setBuka(v);
+                  if (!mounted || err == null) return;
+                  _info(err);
+                },
+              ),
               const _Garis(),
               _BarisInfo(
                   ikon: Icons.verified_outlined,

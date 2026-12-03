@@ -138,7 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   border: Border.all(color: AppColors.border),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x14000000),
+                      color: AppColors.shadowSoft,
                       blurRadius: 12,
                       offset: Offset(0, 4),
                     ),

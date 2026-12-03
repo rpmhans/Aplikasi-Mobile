@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/session_state.dart';
+import '../../core/app_theme.dart';
 import '../../core/tenant_state.dart';
 
 class TenantProfilScreen extends StatelessWidget {
@@ -32,7 +33,7 @@ class TenantProfilScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFFFB3C1)),
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
@@ -57,7 +58,7 @@ class TenantProfilScreen extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFE9EC),
+                  color: AppColors.tint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.storefront),
@@ -70,13 +71,13 @@ class TenantProfilScreen extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
                   const Text('pemilik@email.com',
-                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   const SizedBox(height: 2),
                   Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFE9EC),
+                      color: AppColors.tint,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text('Pemilik Kantin',

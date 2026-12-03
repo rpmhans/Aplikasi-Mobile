@@ -101,7 +101,7 @@ class CourierRiwayatScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000),
+            color: AppColors.shadowSoft,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),

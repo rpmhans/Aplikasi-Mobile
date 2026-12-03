@@ -79,10 +79,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   (String, Color) _tampilStatus(String s) => switch (s) {
-    'approved' => ('Kode terkirim', Colors.blue.shade700),
+    'approved' => ('Kode terkirim', AppColors.rose500),
     'verified' => ('Terverifikasi', AppColors.accent),
     'rejected' => ('Ditolak', AppColors.danger),
-    _ => ('Menunggu', Colors.orange.shade800),
+    _ => ('Menunggu', AppColors.inkSoft),
   };
 
   String _tgl(DateTime d) =>

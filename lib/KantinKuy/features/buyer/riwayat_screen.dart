@@ -26,8 +26,8 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
 
-  static const _hijauSoft = Color(0xFFE3F4E8);
-  static const _merahSoft = Color(0xFFFDE7E7);
+  static const _hijauSoft = AppColors.successBg;
+  static const _merahSoft = AppColors.dangerBg;
 
   String _tanggal(DateTime d) {
     final jam = d.hour.toString().padLeft(2, '0');
@@ -245,7 +245,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x14000000),
+              color: AppColors.shadowSoft,
               blurRadius: 12,
               offset: Offset(0, 4),
             ),

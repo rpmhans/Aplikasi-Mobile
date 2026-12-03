@@ -219,7 +219,7 @@ class CourierJobDetailScreen extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0x1FC62828),
+                color: AppColors.dangerBg,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Text('Job ini sudah tidak tersedia.',

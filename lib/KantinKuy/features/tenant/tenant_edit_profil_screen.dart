@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/tenant_state.dart';
 
 class TenantEditProfilScreen extends StatefulWidget {
@@ -70,7 +71,7 @@ class _TenantEditProfilScreenState extends State<TenantEditProfilScreen> {
           Container(
             height: 100,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFE9EC),
+              color: AppColors.tint,
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,

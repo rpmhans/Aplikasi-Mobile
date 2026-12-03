@@ -212,7 +212,7 @@ class TrackingScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0x1FC62828),
+        color: AppColors.dangerBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/session_state.dart';
+import '../../core/widgets/nav_bawah.dart';
 import 'buyer_home_screen.dart';
 import 'pesanan_screen.dart';
 import 'riwayat_screen.dart';
@@ -35,17 +36,14 @@ class _BuyerShellState extends State<BuyerShell> {
           ProfilScreen()
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined), label: 'Beranda'),
-          NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined), label: 'Pesanan'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Riwayat'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Profil'),
+      bottomNavigationBar: NavBawah(
+        indeks: _tab,
+        onPilih: (i) => setState(() => _tab = i),
+        item: const [
+          ItemNav(Icons.home_outlined, 'Beranda'),
+          ItemNav(Icons.receipt_long_outlined, 'Pesanan'),
+          ItemNav(Icons.history, 'Riwayat'),
+          ItemNav(Icons.person_outline, 'Profil'),
         ],
       ),
     );

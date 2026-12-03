@@ -251,7 +251,7 @@ class TenantOrderDetailScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0x1FC62828),
+                color: AppColors.dangerBg,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text('Alasan penolakan: ${o.alasan}',

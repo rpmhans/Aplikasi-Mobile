@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/jam_buka.dart';
 import '../core/supabase_config.dart';
 import '../models/canteen.dart';
 import '../models/drop_point.dart';
@@ -16,15 +17,42 @@ class MockMenuRepository {
     };
   }
 
+  static const _kolomDasar =
+      'id_canteen, nama, id_faculty, is_open, jam_buka, jam_tutup';
+  static const _kolomJadwal = '$_kolomDasar, jadwal_mingguan';
+
+  // Kolom jadwal_mingguan boleh belum ada di database. Kalau query pertama
+  // gagal, ulangi tanpa kolom itu dan ingat supaya tidak dicoba lagi.
+  bool _adaKolomJadwal = true;
+
+  Future<T> _kueriKantin<T>(Future<T> Function(String kolom) q) async {
+    if (_adaKolomJadwal) {
+      try {
+        return await q(_kolomJadwal);
+      } on PostgrestException {
+        _adaKolomJadwal = false;
+      }
+    }
+    return await q(_kolomDasar);
+  }
+
   Canteen _keCanteen(Map<String, dynamic> r, Map<String, String> fak) {
     final id = r['id_canteen'] as String;
     final nama = r['nama'] as String;
     _namaKantin[id] = nama;
+
+    // Buka = sakelar tenant menyala DAN sekarang masuk jadwal
+    final sakelar = (r['is_open'] as bool?) ?? false;
+    final jadwal = JadwalHari.dariJson(r['jadwal_mingguan']);
+    final dalam = jadwal != null
+        ? dalamJadwal(jadwal)
+        : dalamJam(r['jam_buka']?.toString(), r['jam_tutup']?.toString());
+
     return Canteen(
       id: id,
       nama: nama,
       fakultas: fak[r['id_faculty']] ?? '-',
-      buka: (r['is_open'] as bool?) ?? false,
+      buka: sakelar && dalam,
     );
   }
 
@@ -47,21 +75,21 @@ class MockMenuRepository {
 
   Future<List<Canteen>> ambilKantin() async {
     final fak = await _kodeFakultas();
-    final rows = await _db
+    final rows = await _kueriKantin((kolom) async => await _db
         .from('canteens')
-        .select('id_canteen, nama, id_faculty, is_open')
+        .select(kolom)
         .eq('status_verifikasi', 'verified')
-        .order('nama');
+        .order('nama'));
     return rows.map((r) => _keCanteen(r, fak)).toList();
   }
 
   Future<Canteen> ambilKantinById(String id) async {
     final fak = await _kodeFakultas();
-    final r = await _db
+    final r = await _kueriKantin((kolom) async => await _db
         .from('canteens')
-        .select('id_canteen, nama, id_faculty, is_open')
+        .select(kolom)
         .eq('id_canteen', id)
-        .single();
+        .single());
     return _keCanteen(r, fak);
   }
 

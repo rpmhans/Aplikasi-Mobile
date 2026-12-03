@@ -34,9 +34,9 @@ final _daftar = <_Menu>[
   _Menu('Mie ayam bakso', 'Hangat, pas buat jeda kelas',
       'assets/images/mie_ayam.jpg', AppColors.primaryLight),
   _Menu('Boba stroberi', 'Dingin, manis, segar',
-      'assets/images/boba_stroberi.jpg', const Color(0xFFE8456B)),
+      'assets/images/boba_stroberi.jpg', AppColors.plum700),
   _Menu('Beef steak', 'Porsi mewah, harga mahasiswa',
-      'assets/images/steak.jpg', const Color(0xFFFF6B8B)),
+      'assets/images/steak.jpg', AppColors.rose300),
 ];
 
 class _WelcomeScreenState extends State<WelcomeScreen> {

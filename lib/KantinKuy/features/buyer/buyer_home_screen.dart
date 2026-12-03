@@ -6,6 +6,7 @@ import '../../core/widgets/foto_menu.dart';
 import '../../core/widgets/header_melengkung.dart';
 import '../../models/canteen.dart';
 import '../../models/menu.dart';
+import '../../core/kantin_live.dart';
 import '../../service/mock_menu_repository.dart';
 import '../../core/app_theme.dart';
 
@@ -46,6 +47,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final lokasi = context.watch<LokasiState>();
+    final live = context.watch<KantinLive>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -232,7 +234,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                     }
                     var kantin = snap.data ?? [];
                     if (_filter == 'Buka sekarang') {
-                      kantin = kantin.where((k) => k.buka).toList();
+                      kantin = kantin.where((k) => live.bukaDari(k)).toList();
                     }
                     if (kantin.isEmpty) {
                       return const Padding(
@@ -275,11 +277,11 @@ class _FilterPil extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: aktif ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: aktif ? AppColors.primary : AppColors.border,
-          ),
+          color: aktif ? null : AppColors.surface,
+          gradient: aktif ? AppColors.gradient : null,
+          borderRadius: BorderRadius.circular(999),
+          border: aktif ? null : Border.all(color: AppColors.border),
+          boxShadow: aktif ? AppShadows.cta : null,
         ),
         child: Text(
           label,
@@ -375,6 +377,7 @@ class _KantinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final buka = context.watch<KantinLive>().bukaDari(kantin);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -422,15 +425,15 @@ class _KantinCard extends StatelessWidget {
                   padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: kantin.buka
-                        ? const Color(0x1F1B8A3A)
-                        : const Color(0x1FC62828),
+                    color: buka
+                        ? AppColors.successBg
+                        : AppColors.dangerBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    kantin.buka ? 'Buka' : 'Tutup',
+                    buka ? 'Buka' : 'Tutup',
                     style: TextStyle(
-                      color: kantin.buka ? AppColors.accent : AppColors.danger,
+                      color: buka ? AppColors.accent : AppColors.danger,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
