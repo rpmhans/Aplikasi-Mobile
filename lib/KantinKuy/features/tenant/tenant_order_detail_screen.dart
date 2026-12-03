@@ -184,6 +184,26 @@ class TenantOrderDetailScreen extends StatelessWidget {
               ],
             ),
           ),
+          // Chat dengan kurir (muncul setelah ada kurir yang mengambil job)
+          if (o.antar && o.idCourier != null && o.aktif) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => context.push(Uri(
+                path: '/chat/${o.id}/tenant_kurir',
+                queryParameters: {'nama': 'Kurir'},
+              ).toString()),
+              icon: const Icon(Icons.chat_bubble_outline, size: 18),
+              label: const Text('Chat kurir'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                textStyle:
+                const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
 
           // Rincian (jadi checklist saat sedang diproses)

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_theme.dart';
+import '../../core/order_state.dart';
 import '../../core/supabase_config.dart';
 
 /// Room chat per pesanan.
@@ -25,7 +27,12 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _teks = TextEditingController();
   bool _mengirim = false;
-  late final Stream<List<Map<String, dynamic>>> _stream;
+
+  // widget.idOrder adalah kode pendek (mis. 068EEE) untuk tampilan.
+  // Database butuh UUID penuh, jadi dicari dulu dari OrderState.
+  String? _idDb;
+  Stream<List<Map<String, dynamic>>>? _stream;
+  bool _tidakDitemukan = false;
 
   SupabaseClient get _db => SupabaseConfig.client;
   String? get _uid => _db.auth.currentUser?.id;
@@ -33,11 +40,41 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _stream = _db
-        .from('order_messages')
-        .stream(primaryKey: ['id'])
-        .eq('id_order', widget.idOrder)
-        .order('dibuat', ascending: true);
+    _siapkan();
+  }
+
+  // Cari UUID pesanan. Kalau daftar pesanan belum termuat (misalnya
+  // aplikasi baru dibuka), muat dulu sebelum menyerah.
+  Future<void> _siapkan() async {
+    final orders = context.read<OrderState>();
+    String? uuid;
+
+    final sudahUuid =
+        widget.idOrder.length == 36 && widget.idOrder.contains('-');
+    if (sudahUuid) {
+      uuid = widget.idOrder;
+    } else {
+      uuid = orders.byId(widget.idOrder)?.uuid;
+      if (uuid == null) {
+        await orders.muat();
+        uuid = orders.byId(widget.idOrder)?.uuid;
+      }
+    }
+    if (!mounted) return;
+
+    if (uuid == null) {
+      setState(() => _tidakDitemukan = true);
+      return;
+    }
+    final idDb = uuid;
+    setState(() {
+      _idDb = idDb;
+      _stream = _db
+          .from('order_messages')
+          .stream(primaryKey: ['id'])
+          .eq('id_order', idDb)
+          .order('dibuat', ascending: true);
+    });
   }
 
   @override
@@ -49,12 +86,18 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _kirim() async {
     final isi = _teks.text.trim();
     if (isi.isEmpty || _mengirim) return;
+    final idDb = _idDb;
+    if (idDb == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Pesanan belum siap, coba sebentar lagi.')));
+      return;
+    }
     setState(() => _mengirim = true);
     _teks.clear();
     try {
       // id_pengirim diisi otomatis oleh database (auth.uid())
       await _db.from('order_messages').insert({
-        'id_order': widget.idOrder,
+        'id_order': idDb,
         'room': widget.room,
         'isi': isi,
       });
@@ -299,7 +342,18 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           _header(context),
           Expanded(
-            child: StreamBuilder<List<Map<String, dynamic>>>(
+            child: _tidakDitemukan
+                ? _pesanTengah(
+              Icons.search_off_rounded,
+              'Pesanan tidak ditemukan',
+              'Kembali, lalu buka chat dari halaman pesanan lagi.',
+            )
+                : _stream == null
+                ? const Center(
+              child:
+              CircularProgressIndicator(color: AppColors.primary),
+            )
+                : StreamBuilder<List<Map<String, dynamic>>>(
               stream: _stream,
               builder: (context, snap) {
                 if (snap.hasError) {
