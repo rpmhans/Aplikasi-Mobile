@@ -266,8 +266,11 @@ class OrderState extends ChangeNotifier {
   }
 
   // Belum ada RPC-nya di server
-  Future<String?> batalkan(String id) async =>
-      'Pembatalan oleh pembeli belum tersedia di server.';
+    Future<String?> batalkan(String id) async {
+    final o = byId(id);
+    if (o == null) return 'Pesanan tidak ditemukan';
+    return _rpc('batalkan_pesanan', {'p_id_order': o.uuid});
+  }
   Future<String?> batalOtomatis(String id) async => 'Belum tersedia di server.';
   Future<String?> tandaiKurirTelat(String id) async =>
       'Belum tersedia di server.';
