@@ -23,6 +23,9 @@ import '../features/courier/courier_withdraw_screen.dart';
 import '../features/courier/courier_riwayat_screen.dart';
 import '../features/courier/courier_edit_profil_screen.dart';
 import '../features/chat/chat_screen.dart';
+import '../features/admin/admin_login_screen.dart';
+import '../features/admin/admin_dashboard_screen.dart';
+import '../features/admin/admin_login_screen.dart';
 
 GoRouter buatRouter(SessionState session) {
   return GoRouter(
@@ -30,12 +33,13 @@ GoRouter buatRouter(SessionState session) {
     refreshListenable: session,
     redirect: (context, state) {
       final lokasi = state.matchedLocation;
-      final diHalamanAuth =
-          lokasi == '/welcome' || lokasi == '/login' || lokasi == '/register';
+      final diHalamanAuth = lokasi == '/welcome' || lokasi == '/login' || lokasi == '/register' || lokasi == '/admin-login';
 
-      // Belum login: hanya boleh di login/daftar
+      // Belum login: hanya boleh di halaman auth.
+      // Yang mencoba membuka /admin diarahkan ke login admin.
       if (!session.isLoggedIn) {
-        return diHalamanAuth ? null : '/welcome';
+        if (diHalamanAuth) return null;
+        return lokasi == '/admin' ? '/admin-login' : '/welcome';
       }
 
       // Tenant/kurir yang belum diverifikasi: tahan di layar menunggu
@@ -72,6 +76,7 @@ GoRouter buatRouter(SessionState session) {
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/waiting', builder: (_, __) => const WaitingVerificationScreen()),
       GoRoute(path: '/admin', builder: (_, __) => const AdminDashboardScreen()),
+      GoRoute(path: '/admin-login', builder: (_, __) => const AdminLoginScreen()),
       GoRoute(
         path: '/buyer',
         builder: (_, state) => BuyerShell(

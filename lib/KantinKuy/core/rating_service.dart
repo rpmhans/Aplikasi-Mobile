@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_config.dart';
 
-/// Rating pesanan (tabel `reviews`). Satu pesanan hanya boleh dinilai sekali.
+/// Rating pesanan (tabel `reviews` + `order_details.rating_menu`).
+/// Satu pesanan hanya boleh dinilai sekali.
 class RatingService {
   static SupabaseClient get _db => SupabaseConfig.client;
 
-  /// Rating yang sudah diberikan untuk pesanan ini, atau null kalau belum.
+  /// Rating stan yang sudah diberikan untuk pesanan ini, atau null kalau belum.
   static Future<int?> ratingUntuk(String idOrder) async {
     try {
       final rows = await _db
@@ -22,11 +23,15 @@ class RatingService {
     }
   }
 
-  /// Mengirim rating. Mengembalikan pesan kesalahan, atau null kalau berhasil.
+  /// Mengirim rating lewat fungsi database `beri_rating`.
+  /// [rating] = rating untuk stan. [ratingMenu] = {idMenu: 1..5}.
+  /// Mengembalikan pesan kesalahan, atau null kalau berhasil.
   static Future<String?> kirim({
     required String idOrder,
-    required String idCanteen, // tidak disimpan, stan dilacak lewat id_order
+    String? idCanteen, // tidak dipakai lagi, stan dilacak lewat pesanan
     required int rating,
+    Map<String, int> ratingMenu = const {},
+    int? ratingKurir,
     List<String> tags = const [],
     String komentar = '',
   }) async {
@@ -34,20 +39,18 @@ class RatingService {
       if (_db.auth.currentUser == null) {
         return 'Sesi habis, silakan masuk lagi.';
       }
-      // Tabel belum punya kolom tags, jadi disatukan dengan komentar
-      final teks = [...tags, komentar.trim()]
-          .where((s) => s.isNotEmpty)
-          .join(' - ');
-      await _db.from('reviews').insert({
-        'id_order': idOrder,
-        'rating_tenant': rating,
-        'komentar': teks.isEmpty ? null : teks,
+      await _db.rpc('beri_rating', params: {
+        'p_order_id': idOrder,
+        'p_rating_tenant': rating,
+        'p_rating_menu': ratingMenu,
+        'p_rating_kurir': ratingKurir,
+        'p_komentar': komentar.trim().isEmpty ? null : komentar.trim(),
+        'p_tags': tags,
       });
       return null;
     } on PostgrestException catch (e) {
       debugPrint('RATING: gagal mengirim: ${e.message}');
-      if (e.code == '23505') return 'Pesanan ini sudah kamu beri rating.';
-      return 'Rating belum bisa dikirim: ${e.message}';
+      return e.message;
     } catch (e) {
       debugPrint('RATING: gagal mengirim: $e');
       return 'Rating belum bisa dikirim. Coba lagi.';
