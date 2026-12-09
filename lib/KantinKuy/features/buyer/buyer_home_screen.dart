@@ -19,9 +19,14 @@ class BuyerHomeScreen extends StatefulWidget {
 
 class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   final _repo = MockMenuRepository();
+  final _cari = TextEditingController();
   late Future<List<Canteen>> _kantinFuture;
   late Future<List<Menu>> _top5Future;
+  late Future<List<Menu>> _semuaMenuFuture;
   String _filter = 'Terlaris';
+  String _q = ''; // kata kunci pencarian (huruf kecil, tanpa spasi tepi)
+
+  bool get _mencari => _q.isNotEmpty;
 
   @override
   void initState() {
@@ -29,9 +34,33 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     _muat();
   }
 
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
   void _muat() {
     _kantinFuture = _repo.ambilKantin();
     _top5Future = _repo.ambilTop5();
+    _semuaMenuFuture = _muatSemuaMenu();
+  }
+
+  // Semua menu aktif, hanya dari kantin yang terverifikasi (sama seperti
+  // daftar kantin). Dipakai untuk pencarian.
+  Future<List<Menu>> _muatSemuaMenu() async {
+    final kantin = await _kantinFuture; // sekaligus mengisi cache nama kantin
+    final idKantin = kantin.map((k) => k.id).toSet();
+    final menu = await _repo.ambilMenu();
+    return menu.where((m) => idKantin.contains(m.idCanteen)).toList();
+  }
+
+  void _ubahCari(String v) => setState(() => _q = v.trim().toLowerCase());
+
+  void _hapusCari() {
+    _cari.clear();
+    setState(() => _q = '');
+    FocusScope.of(context).unfocus();
   }
 
   String _rupiah(int n) {
@@ -53,6 +82,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
       backgroundColor: AppColors.background,
       body: ListView(
         padding: EdgeInsets.zero,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           // Header melengkung: lokasi antar + notifikasi
           HeaderMelengkung(
@@ -110,38 +140,49 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Pencarian
-                const TextField(
+                TextField(
+                  controller: _cari,
+                  onChanged: _ubahCari,
+                  textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Mau makan apa hari ini?',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _mencari
+                        ? IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: _hapusCari,
+                    )
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // Banner voucher
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.gradient,
-                    borderRadius: BorderRadius.circular(24),
+                // Banner voucher (disembunyikan saat mencari)
+                if (!_mencari) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: AppColors.gradient,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Voucher ongkir untuk order pertama',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold)),
+                        SizedBox(height: 4),
+                        Text('Banner promo / pengumuman',
+                            style: TextStyle(
+                                color: Colors.white70, fontSize: 12)),
+                      ],
+                    ),
                   ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Voucher ongkir untuk order pertama',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text('Banner promo / pengumuman',
-                          style:
-                          TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                ],
 
                 // Filter cepat (chip berbentuk pil)
                 SizedBox(
@@ -159,15 +200,15 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Top 5
-                const Text('Top 5 minggu ini',
-                    style:
-                    TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                // Top 5 (atau menu yang cocok saat mencari)
+                Text(_mencari ? 'Menu yang cocok' : 'Top 5 minggu ini',
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 176,
                   child: FutureBuilder<List<Menu>>(
-                    future: _top5Future,
+                    future: _mencari ? _semuaMenuFuture : _top5Future,
                     builder: (context, snap) {
                       if (snap.connectionState != ConnectionState.done) {
                         return const Center(child: CircularProgressIndicator());
@@ -180,10 +221,23 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                           ),
                         );
                       }
-                      final menu = snap.data ?? [];
+                      var menu = snap.data ?? [];
+                      if (_mencari) {
+                        menu = menu
+                            .where((m) =>
+                        m.nama.toLowerCase().contains(_q) ||
+                            m.kategori.toLowerCase().contains(_q) ||
+                            _repo
+                                .namaKantin(m.idCanteen)
+                                .toLowerCase()
+                                .contains(_q))
+                            .toList();
+                      }
                       if (menu.isEmpty) {
-                        return const Center(
-                            child: Text('Belum ada menu yang memenuhi syarat'));
+                        return Center(
+                            child: Text(_mencari
+                                ? 'Menu "${_cari.text.trim()}" tidak ditemukan'
+                                : 'Belum ada menu yang memenuhi syarat'));
                       }
                       return ListView.separated(
                         scrollDirection: Axis.horizontal,
@@ -194,6 +248,10 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                           kantin: _repo.namaKantin(menu[i].idCanteen),
                           harga: _rupiah(menu[i].harga),
                           peringkat: i + 1,
+                          tampilPeringkat: !_mencari,
+                          tersedia: menu[i].tersedia,
+                          onTap: () =>
+                              context.push('/stan/${menu[i].idCanteen}'),
                         ),
                       );
                     },
@@ -205,13 +263,14 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Kantin per fakultas',
-                        style: TextStyle(
+                    Text(_mencari ? 'Kantin yang cocok' : 'Kantin per fakultas',
+                        style: const TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold)),
-                    TextButton(
-                      onPressed: () {}, // nanti: daftar semua kantin
-                      child: const Text('Lihat semua ›'),
-                    ),
+                    if (!_mencari)
+                      TextButton(
+                        onPressed: () {}, // nanti: daftar semua kantin
+                        child: const Text('Lihat semua ›'),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -236,10 +295,20 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                     if (_filter == 'Buka sekarang') {
                       kantin = kantin.where((k) => live.bukaDari(k)).toList();
                     }
+                    if (_mencari) {
+                      kantin = kantin
+                          .where((k) =>
+                      k.nama.toLowerCase().contains(_q) ||
+                          k.fakultas.toLowerCase().contains(_q))
+                          .toList();
+                    }
                     if (kantin.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Center(child: Text('Belum ada kantin')),
+                      return Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Center(
+                            child: Text(_mencari
+                                ? 'Kantin tidak ditemukan'
+                                : 'Belum ada kantin')),
                       );
                     }
                     return Column(
@@ -301,71 +370,81 @@ class _Top5Card extends StatelessWidget {
   final String kantin;
   final String harga;
   final int peringkat;
+  final bool tampilPeringkat;
+  final bool tersedia;
+  final VoidCallback? onTap;
   const _Top5Card({
     required this.menu,
     required this.kantin,
     required this.harga,
     required this.peringkat,
+    this.tampilPeringkat = true,
+    this.tersedia = true,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 156,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Tempat gambar menu (nanti diisi foto dari database)
-          Stack(
-            children: [
-              FotoMenu(
-                url: menu.fotoUrl,
-                lebar: double.infinity,
-                tinggi: 70,
-                radius: 14,
-                ukuranIkon: 28,
-              ),
-              Positioned(
-                top: 6,
-                left: 6,
-                child: Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text('#$peringkat',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold)),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 156,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Tempat gambar menu (nanti diisi foto dari database)
+            Stack(
+              children: [
+                FotoMenu(
+                  url: menu.fotoUrl,
+                  lebar: double.infinity,
+                  tinggi: 70,
+                  radius: 14,
+                  ukuranIkon: 28,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(menu.nama,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(kantin,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-          const Spacer(),
-          Text(harga,
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary)),
-        ],
+                if (tampilPeringkat)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text('#$peringkat',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(menu.nama,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(kantin,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+            const Spacer(),
+            Text(tersedia ? harga : 'Habis',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: tersedia ? AppColors.primary : AppColors.muted)),
+          ],
+        ),
       ),
     );
   }
