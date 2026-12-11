@@ -51,6 +51,13 @@ class _BelNotifikasiState extends State<BelNotifikasi> {
     if (mounted) setState(() => _dibaca = s);
   }
 
+  Future<void> _buka() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NotifikasiScreen()),
+    );
+    _segarkan(); // hitung ulang setelah kembali
+  }
+
   @override
   Widget build(BuildContext context) {
     final orders = context.watch<OrderState>().orders;
@@ -61,10 +68,7 @@ class _BelNotifikasiState extends State<BelNotifikasi> {
       children: [
         IconButton(
           icon: const Icon(Icons.notifications_none, color: Colors.white),
-          onPressed: () async {
-            await context.push('/notifikasi');
-            _segarkan(); // hitung ulang setelah kembali
-          },
+          onPressed: _buka,
         ),
         if (belum > 0)
           Positioned(
@@ -232,8 +236,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/buyer'),
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 4),
                   const Text(

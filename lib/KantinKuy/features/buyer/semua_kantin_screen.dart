@@ -46,8 +46,7 @@ class _SemuaKantinScreenState extends State<SemuaKantinScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/buyer'),
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 4),
                   const Text(
@@ -86,7 +85,7 @@ class _SemuaKantinScreenState extends State<SemuaKantinScreen> {
                 }.toList()
                   ..sort();
 
-                var tampil = semua.where((k) {
+                final tampil = semua.where((k) {
                   final cocokFak =
                       _fakultas == 'Semua' || k.fakultas == _fakultas;
                   final cocokCari = _cari.isEmpty ||
